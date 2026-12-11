@@ -79,7 +79,15 @@ class Helper {
 	public function insertCodeAtEndOfFirstTemplate( $wikicode, $templateNameRegExNoDelimiters, $codeToInsert ) {
 		// This uses RegEx recursion (?2) to handle nested braces {{ }}.
 		// https://regex101.com/r/GmiY1z/1
-		return preg_replace( '/({{' . $templateNameRegExNoDelimiters . '\s*\|?((?:(?!{{|}}).|{{(?2)}})*))(}})/is', '${1}' . $this->escapePregReplacement( "\n$codeToInsert\n" ) . '${3}', $wikicode, 1 );
+		return preg_replace_callback(
+			'/({{' . $templateNameRegExNoDelimiters . '\s*\|?((?:(?!{{|}}).|{{(?2)}})*))(}})/is',
+			static function ( $matches ) use ( $codeToInsert ) {
+				// Trim whitespace before the closing }}, so that a template ending in a blank line (such as "|currentstatus = FL\n\n}}") doesn't end up with extra blank lines before the inserted code
+				return rtrim( $matches[1] ) . "\n$codeToInsert\n" . $matches[3];
+			},
+			$wikicode,
+			1
+		);
 	}
 
 	public function preg_position( $regex, $haystack ) {

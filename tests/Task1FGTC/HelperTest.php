@@ -263,6 +263,48 @@ test', $result );
 }}', $result );
 	}
 
+	public function test_insertCodeAtEndOfFirstTemplate_trailingBlankLine() {
+		$templateNameRegEx = 'Article ?history';
+		$codeToInsert = '|action2 = FTC';
+		$wikicode =
+'{{ArticleHistory
+|action1 = FLC
+|currentstatus = FL
+
+}}
+{{Talk header}}';
+		$result = $this->h->insertCodeAtEndOfFirstTemplate( $wikicode, $templateNameRegEx, $codeToInsert );
+		$this->assertSame(
+'{{ArticleHistory
+|action1 = FLC
+|currentstatus = FL
+|action2 = FTC
+}}
+{{Talk header}}', $result );
+	}
+
+	public function test_insertCodeAtEndOfFirstTemplate_trailingSpacesAndNewline() {
+		$templateNameRegEx = 'Article ?history';
+		$codeToInsert = '[inserted code]';
+		$wikicode = "{{Article history|test  \n  }}";
+		$result = $this->h->insertCodeAtEndOfFirstTemplate( $wikicode, $templateNameRegEx, $codeToInsert );
+		$this->assertSame(
+'{{Article history|test
+[inserted code]
+}}', $result );
+	}
+
+	public function test_insertCodeAtEndOfFirstTemplate_noParametersWithNewline() {
+		$templateNameRegEx = 'Article ?history';
+		$codeToInsert = '[inserted code]';
+		$wikicode = "{{Article history\n}}";
+		$result = $this->h->insertCodeAtEndOfFirstTemplate( $wikicode, $templateNameRegEx, $codeToInsert );
+		$this->assertSame(
+'{{Article history
+[inserted code]
+}}', $result );
+	}
+
 	public function test_escapePregReplacement() {
 		$result = preg_replace( '/(x)/', '${1}' . $this->h->escapePregReplacement( '12 $1 \\1 $100' ), 'x' );
 		$this->assertSame( 'x12 $1 \\1 $100', $result );

@@ -3697,7 +3697,6 @@ In the 1880s and 1890s, the [[French Navy]] built a series of [[protected cruise
 
 |topic=music
 |currentstatus=GA
-
 |action2 = GTC
 |action2date = 15:11, 24 November 2022
 |action2link = Wikipedia:Featured and good topic candidates/Jesus Is King/archive1
@@ -3772,7 +3771,6 @@ In the 1880s and 1890s, the [[French Navy]] built a series of [[protected cruise
 
 |topic=music
 |currentstatus=GA
-
 |action3 = GTC
 |action3date = 15:11, 24 November 2022
 |action3link = Wikipedia:Featured and good topic candidates/Jesus Is King/archive1
@@ -3833,7 +3831,6 @@ In the 1880s and 1890s, the [[French Navy]] built a series of [[protected cruise
 
 |topic=music
 |currentstatus=GA
-
 |action2 = GTC
 |action2date = 15:11, 24 November 2022
 |action2link = Wikipedia:Featured and good topic candidates/Jesus Is King/archive1
