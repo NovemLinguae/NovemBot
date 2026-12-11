@@ -21,6 +21,8 @@ class FGTCSteps {
 	protected $featuredArticleCount;
 	protected $datetime;
 	protected $nominator;
+	/** @var string[] Articles in this topic that were already in another topic. Set in step 4, used in step 5. */
+	protected $articlesAlreadyInATopic = [];
 
 	public function __construct(
 		Promote $p,
@@ -184,6 +186,8 @@ class FGTCSteps {
 	 */
 	private function updateTalkPagesOfArticles() {
 		$this->p->abortIfTooManyArticlesInTopic( $this->allArticleTitles, $this->MAX_ARTICLES_ALLOWED_IN_TOPIC, $this->nominationPageTitle );
+		// Reset, since doSteps() runs twice (a read only pass, then a pass that edits)
+		$this->articlesAlreadyInATopic = [];
 		foreach ( $this->allArticleTitles as $key => $articleTitle ) {
 			$talkPageTitle = 'Talk:' . $articleTitle;
 
@@ -192,6 +196,11 @@ class FGTCSteps {
 			$talkPageWikicode = $this->p->removeGTCFTCTemplate( $talkPageWikicode, $this->topicTitle );
 
 			$talkPageWikicode = $this->p->addArticleHistoryIfNotPresent( $talkPageWikicode, $talkPageTitle );
+
+			// Before updateArticleHistory() adds this topic's |ftname=
+			if ( $this->p->isAlreadyInATopic( $talkPageWikicode ) ) {
+				$this->articlesAlreadyInATopic[] = $articleTitle;
+			}
 
 			$nextActionNumber = $this->p->determineNextActionNumber(
 				$talkPageWikicode,
@@ -227,11 +236,13 @@ class FGTCSteps {
 	 * Step 5
 	 */
 	private function updateCountPage() {
-		$countPageTitle = ( $this->goodOrFeatured == 'good' ) ? 'Wikipedia:Good topics/count' : 'Wikipedia:Featured topics/count';
+		$countPageTitle = $this->p->getCountPageTitle( $this->goodOrFeatured );
 		$countPageWikicode = $this->wapi->getpage( $countPageTitle );
-		$articlesInTopic = count( $this->allArticleTitles );
+		// The count page counts unique articles, so leave out articles that were already in another topic. writeSuccessMessageOnArchivePage() asks a human to update the page's counts of articles in more than one topic. https://github.com/NovemLinguae/NovemBot/issues/72
+		$this->eh->html_var_export( $this->articlesAlreadyInATopic, 'variable', '$this->articlesAlreadyInATopic' );
+		$newArticlesCount = count( $this->allArticleTitles ) - count( $this->articlesAlreadyInATopic );
 		$countPageWikicode = $this->p->updateCountPageTopicCount( $countPageWikicode, $countPageTitle );
-		$countPageWikicode = $this->p->updateCountPageArticleCount( $countPageWikicode, $countPageTitle, $articlesInTopic );
+		$countPageWikicode = $this->p->updateCountPageArticleCount( $countPageWikicode, $countPageTitle, $newArticlesCount );
 		$this->wapi->edit( $countPageTitle, $countPageWikicode, $this->topicWikipediaPageTitle, $this->goodOrFeatured );
 	}
 
@@ -375,7 +386,8 @@ class FGTCSteps {
 			$this->nominationPageWikicode,
 			$this->nominationPageTitle,
 			$this->topicWikipediaPageTitle,
-			$this->goodOrFeatured
+			$this->goodOrFeatured,
+			$this->p->getCountPageNoteWikicode( $this->articlesAlreadyInATopic, $this->goodOrFeatured )
 		);
 		$this->wapi->edit(
 			$this->nominationPageTitle,

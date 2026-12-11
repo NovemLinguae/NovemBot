@@ -3872,6 +3872,63 @@ In the 1880s and 1890s, the [[French Navy]] built a series of [[protected cruise
 		$this->assertSame( $expected, $result );
 	}
 
+	public function test_isAlreadyInATopic_no() {
+		$talkPageWikicode = "{{Article history\n|action1 = GAN\n|currentstatus = GA\n}}";
+		$this->assertFalse( $this->p->isAlreadyInATopic( $talkPageWikicode ) );
+	}
+
+	public function test_isAlreadyInATopic_yes() {
+		$talkPageWikicode = "{{Article history\n|action1 = GAN\n|currentstatus = GA\n|ftname = Madonna albums\n|ftmain = no\n}}";
+		$this->assertTrue( $this->p->isAlreadyInATopic( $talkPageWikicode ) );
+	}
+
+	public function test_isAlreadyInATopic_twoTopics() {
+		$talkPageWikicode = "{{Article history\n|ftname = Madonna albums\n|ftmain = no\n|ft2name = Super Bowl halftime shows\n|ft2main = no\n}}";
+		$this->assertTrue( $this->p->isAlreadyInATopic( $talkPageWikicode ) );
+	}
+
+	public function test_getCountPageTitle() {
+		$this->assertSame( 'Wikipedia:Good topics/count', $this->p->getCountPageTitle( 'good' ) );
+		$this->assertSame( 'Wikipedia:Featured topics/count', $this->p->getCountPageTitle( 'featured' ) );
+	}
+
+	public function test_getCountPageNoteWikicode_noArticles() {
+		$this->assertSame( '', $this->p->getCountPageNoteWikicode( [], 'good' ) );
+	}
+
+	public function test_getCountPageNoteWikicode_good() {
+		$result = $this->p->getCountPageNoteWikicode( [ 'The MDNA Tour', 'Super Bowl XLVI halftime show' ], 'good' );
+		$this->assertSame( "** Some articles were already in another topic, so they weren't added to the unique article count on [[Wikipedia:Good topics/count]]: [[The MDNA Tour]], [[Super Bowl XLVI halftime show]]. Please update that page's counts of articles in more than one topic by hand. If any of these articles was only in a featured topic, also add it to the unique article count.", $result );
+	}
+
+	public function test_getCountPageNoteWikicode_featured() {
+		$result = $this->p->getCountPageNoteWikicode( [ 'Helium' ], 'featured' );
+		$this->assertSame( "** Some articles were already in another topic, so they weren't added to the unique article count on [[Wikipedia:Featured topics/count]]: [[Helium]]. Please update that page's counts of articles in more than one topic by hand. If any of these articles was only in a good topic, also add it to the unique article count.", $result );
+	}
+
+	public function test_markDoneAndSuccessful_countPageNote() {
+		$nominationPageWikicode = <<<WIKICODE
+=== Topic name ===
+* Test
+* {{User:NovemBot/Promote}} [[User:Aza24|Aza24]] 05:20, 1 April 2024 (UTC)
+WIKICODE;
+		$nominationPageTitle = 'Wikipedia:Featured and good topic candidates/MDNA (album)/archive1';
+		$topicWikipediaPageTitle = 'Wikipedia:Featured topics/MDNA (album)';
+		$goodOrFeatured = 'good';
+		$result = $this->p->markDoneAndSuccessful( $nominationPageWikicode, $nominationPageTitle, $topicWikipediaPageTitle, $goodOrFeatured, '** [count page note]' );
+		$expected =
+<<<WIKICODE
+=== Topic name ===
+{{Archive top|result = The topic was '''promoted''' by {{noping|Aza24}} via ~~~~}}
+* Test
+* {{User:NovemBot/Promote|done=yes}} [[User:Aza24|Aza24]] 05:20, 1 April 2024 (UTC)
+* {{Done}}. Promotion completed successfully. Don't forget to add <code><nowiki>{{Wikipedia:Featured topics/MDNA (album)}}</nowiki></code> to the appropriate section of [[Wikipedia:Good topics]]. ~~~~
+** [count page note]
+{{Archive bottom}}
+WIKICODE;
+		$this->assertSame( $expected, $result );
+	}
+
 	public function test_markDoneAndSuccessful_normal() {
 		$nominationPageWikicode = <<<WIKICODE
 === Topic name ===

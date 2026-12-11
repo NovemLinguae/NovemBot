@@ -285,6 +285,11 @@ $wikiProjectBanners";
 		return $count;
 	}
 
+	/** Whether an article is already in another good or featured topic, according to the |ftname= parameter of {{Article history}} on its talk page. Call this before updateArticleHistory() adds this topic's |ftname=. */
+	public function isAlreadyInATopic( string $talkPageWikicode ): bool {
+		return $this->getNextFTNumber( $talkPageWikicode ) !== '';
+	}
+
 	/** There's a {{GA}} template that some people use instead of {{Article history}}. If this is present, replace it with {{Article history}}. */
 	public function addArticleHistoryIfNotPresent( $talkPageWikicode, $talkPageTitle ) {
 		$hasArticleHistory = preg_match( '/\{\{Article ?history([^\}]*)\}\}/i', $talkPageWikicode );
@@ -449,6 +454,25 @@ $wikiProjectBanners";
 		return $parameters;
 	}
 
+	public function getCountPageTitle( string $goodOrFeatured ): string {
+		return ( $goodOrFeatured == 'good' ) ? 'Wikipedia:Good topics/count' : 'Wikipedia:Featured topics/count';
+	}
+
+	/**
+	 * Articles already in another topic aren't added to the count page's unique article count. But the count page also counts articles in more than one topic (for example "articles in two good topics"), which needs to know whether each of the other topics is good or featured. The bot doesn't figure that out, so this makes a note asking a human to do it. https://github.com/NovemLinguae/NovemBot/issues/72
+	 * @param string[] $articlesAlreadyInATopic
+	 * @return string A bullet to add under the success message, or '' if no articles were already in a topic.
+	 */
+	public function getCountPageNoteWikicode( array $articlesAlreadyInATopic, string $goodOrFeatured ): string {
+		if ( !$articlesAlreadyInATopic ) {
+			return '';
+		}
+		$countPageTitle = $this->getCountPageTitle( $goodOrFeatured );
+		$otherType = ( $goodOrFeatured == 'good' ) ? 'featured' : 'good';
+		$articleLinks = implode( ', ', array_map( static fn ( $title ) => "[[$title]]", $articlesAlreadyInATopic ) );
+		return "** Some articles were already in another topic, so they weren't added to the unique article count on [[$countPageTitle]]: $articleLinks. Please update that page's counts of articles in more than one topic by hand. If any of these articles was only in a $otherType topic, also add it to the unique article count.";
+	}
+
 	public function updateCountPageTopicCount( $countPageWikicode, $countPageTitle ) {
 		$count = $this->h->preg_first_match( "/currently '''([,\d]+)'''/", $countPageWikicode );
 		// remove commas
@@ -530,7 +554,14 @@ $wikiProjectBanners";
 		return $count;
 	}
 
-	public function markDoneAndSuccessful( $nominationPageWikicode, $nominationPageTitle, $topicWikipediaPageTitle, $goodOrFeatured ) {
+	/**
+	 * @param string $nominationPageWikicode
+	 * @param string $nominationPageTitle
+	 * @param string $topicWikipediaPageTitle
+	 * @param string $goodOrFeatured
+	 * @param string $countPageNoteWikicode From getCountPageNoteWikicode(). Added under the success message.
+	 */
+	public function markDoneAndSuccessful( $nominationPageWikicode, $nominationPageTitle, $topicWikipediaPageTitle, $goodOrFeatured, string $countPageNoteWikicode = '' ) {
 		// Figure out who the bot summoner was. For use in a later step. Too hard to read who pinged us, so figure it out from the wikicode.
 		$botSummoner = '';
 		preg_match( '/{{\s*User:NovemBot\/Promote\s*}}.*?\[\[User:([^\|]+).*?\(UTC\)/is', $nominationPageWikicode, $matches );
@@ -560,6 +591,9 @@ $wikiProjectBanners";
 		// Write a "promotion completed successfully" message at the bottom of the page.
 		$pageToAddTo = ( $goodOrFeatured == 'good' ) ? '[[Wikipedia:Good topics]]' : '[[Wikipedia:Featured topics]]';
 		$wikicodeMiddle = trim( $wikicodeMiddle ) . "\n* {{Done}}. Promotion completed successfully. Don't forget to add <code><nowiki>{{{$topicWikipediaPageTitle}}}</nowiki></code> to the appropriate section of $pageToAddTo. ~~~~";
+		if ( $countPageNoteWikicode ) {
+			$wikicodeMiddle .= "\n$countPageNoteWikicode";
+		}
 
 		// Add {{Fa top}} and {{Fa bottom}}
 		$wikicodeMiddle = "{{Archive top|result = The topic was '''promoted''' by {{noping|$botSummoner}} via ~~~~}}\n" . trim( $wikicodeMiddle ) . "\n{{Archive bottom}}";
