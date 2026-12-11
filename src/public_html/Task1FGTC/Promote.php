@@ -50,27 +50,37 @@ class Promote {
 	}
 
 	/** There's 3 sources we can pick the topic name from: 1) main article's title, 2) |title= parameter, 3) /archive page's title. Per a conversation with Aza24, we will get it from #2: the |title= parameter. */
-	public function getTopicTitle( $topicBoxWikicode, $mainArticleTitle ) {
+	public function getTopicTitle( $topicBoxWikicode, $mainArticleTitle, $nominationPageTitle ) {
 		if ( $mainArticleTitle == '' ) {
 			throw new Exception( '$mainArticleTitle should not be blank. This was checked in another step.' );
 		}
+
+		// If there is no |title= parameter, use the main article title as the topic title
+		$topicTitle = $mainArticleTitle;
 
 		// search for |title= parameter
 		preg_match( "/\|\s*title\s*=\s*([^\|\}]+)\s*/is", $topicBoxWikicode, $matches );
 
 		if ( $matches ) {
 			$matches[1] = trim( $matches[1] );
+			// The topic title becomes part of page titles such as Wikipedia:Featured topics/Title, where templates don't work. Also, the regex above stops at the first }, so |title=China{{Endash}}United States relations would give "China{{Endash".
+			if ( strpos( $matches[1], '{{' ) !== false ) {
+				throw new GiveUpOnThisTopic( "On page [[$nominationPageTitle]], the |title= parameter of {{t|Good/Featured topic box}} contains a template. Titles can't contain templates. Please replace the template with plain text, for example {{Endash}} with –." );
+			}
 			// get rid of apostrophes
 			$matches[1] = str_replace( "'''", "", $matches[1] );
 			$matches[1] = str_replace( "''", "", $matches[1] );
-			// if getting rid of apostrophes and trimming didn't delete the entire title, return that
+			// if getting rid of apostrophes and trimming didn't delete the entire title, use that
 			if ( $matches[1] ) {
-				return $matches[1];
+				$topicTitle = $matches[1];
 			}
 		}
 
-		// else, return $mainArticleTitle as topicTitle
-		return $mainArticleTitle;
+		if ( preg_match( '/^overview of\b/i', $topicTitle ) ) {
+			throw new GiveUpOnThisTopic( "On page [[$nominationPageTitle]], the topic title \"$topicTitle\" starts with \"Overview of\". Topic titles shouldn't start with \"Overview of\". Please change the |title= parameter of {{t|Good/Featured topic box}}." );
+		}
+
+		return $topicTitle;
 	}
 
 	/** It's OK if this one isn't able to find anything. Not a critical error. It can return blank. */

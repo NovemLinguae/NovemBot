@@ -992,28 +992,28 @@ In the 1880s and 1890s, the [[French Navy]] built a series of [[protected cruise
 |column1=
 :{{icon|GA}} [[UEFA Euro 2020 Final]] }}';
 		$mainArticleTitle = 'List of UEFA European Championship finals';
-		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle );
+		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
 		$this->assertSame( 'UEFA European Championship finals', $result );
 	}
 
 	public function test_getTopicTitle_withTopic_bold() {
 		$topicBoxWikicode = "{{Featured topic box |title='''UEFA European Championship finals''' |count=17}}";
 		$mainArticleTitle = 'List of UEFA European Championship finals';
-		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle );
+		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
 		$this->assertSame( 'UEFA European Championship finals', $result );
 	}
 
 	public function test_getTopicTitle_withTopic_boldItalic() {
 		$topicBoxWikicode = "{{Featured topic box |title='''''UEFA European Championship finals''''' |count=17}}";
 		$mainArticleTitle = 'List of UEFA European Championship finals';
-		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle );
+		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
 		$this->assertSame( 'UEFA European Championship finals', $result );
 	}
 
 	public function test_getTopicTitle_withTopic_italic() {
 		$topicBoxWikicode = "{{Featured topic box |title=''UEFA European Championship finals'' |count=17}}";
 		$mainArticleTitle = 'List of UEFA European Championship finals';
-		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle );
+		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
 		$this->assertSame( 'UEFA European Championship finals', $result );
 	}
 
@@ -1024,8 +1024,50 @@ In the 1880s and 1890s, the [[French Navy]] built a series of [[protected cruise
 |column1=
 :{{icon|GA}} [[UEFA Euro 2020 Final]] }}';
 		$mainArticleTitle = 'List of UEFA European Championship finals';
-		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle );
+		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
 		$this->assertSame( 'List of UEFA European Championship finals', $result );
+	}
+
+	public function test_getTopicTitle_overviewOf() {
+		$topicBoxWikicode = "{{Featured topic box |title=Overview of the Solar System |count=17}}";
+		$mainArticleTitle = 'Solar System';
+		$this->expectException( GiveUpOnThisTopic::class );
+		$this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
+	}
+
+	public function test_getTopicTitle_overviewOf_lowercaseAndItalic() {
+		$topicBoxWikicode = "{{Featured topic box |title=''overview of the Solar System'' |count=17}}";
+		$mainArticleTitle = 'Solar System';
+		$this->expectException( GiveUpOnThisTopic::class );
+		$this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
+	}
+
+	public function test_getTopicTitle_overviewOf_fromMainArticleTitle() {
+		$topicBoxWikicode = "{{Featured topic box |count=17}}";
+		$mainArticleTitle = 'Overview of the Solar System';
+		$this->expectException( GiveUpOnThisTopic::class );
+		$this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
+	}
+
+	public function test_getTopicTitle_overviewInMiddle() {
+		$topicBoxWikicode = "{{Featured topic box |title=An overview of the Solar System |count=17}}";
+		$mainArticleTitle = 'Solar System';
+		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
+		$this->assertSame( 'An overview of the Solar System', $result );
+	}
+
+	public function test_getTopicTitle_overviewWithoutOf() {
+		$topicBoxWikicode = "{{Featured topic box |title=Overviews and summaries |count=17}}";
+		$mainArticleTitle = 'Solar System';
+		$result = $this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
+		$this->assertSame( 'Overviews and summaries', $result );
+	}
+
+	public function test_getTopicTitle_template() {
+		$topicBoxWikicode = "{{Featured topic box |title=China{{Endash}}United States relations |count=17}}";
+		$mainArticleTitle = 'China–United States relations';
+		$this->expectException( GiveUpOnThisTopic::class );
+		$this->p->getTopicTitle( $topicBoxWikicode, $mainArticleTitle, 'Wikipedia:Featured and good topic candidates/Test/archive1' );
 	}
 
 	public function test_abortIfPromotionTemplateMissingOrDone_promoteDoneNo() {

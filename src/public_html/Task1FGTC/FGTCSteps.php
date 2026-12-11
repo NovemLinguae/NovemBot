@@ -124,7 +124,7 @@ class FGTCSteps {
 		$this->topicBoxWikicode = $this->p->getTopicBoxWikicode( $this->nominationPageWikicode, $this->nominationPageTitle );
 		$this->topicBoxWikicode = $this->p->setTopicBoxViewParameterToYes( $this->topicBoxWikicode );
 		$this->mainArticleTitle = $this->p->getMainArticleTitle( $this->topicBoxWikicode, $this->nominationPageTitle );
-		$this->topicTitle = $this->p->getTopicTitle( $this->topicBoxWikicode, $this->mainArticleTitle );
+		$this->topicTitle = $this->p->getTopicTitle( $this->topicBoxWikicode, $this->mainArticleTitle, $this->nominationPageTitle );
 		$this->topicBoxWikicode = $this->p->setTopicBoxTitleParameter( $this->topicBoxWikicode, $this->mainArticleTitle );
 		$this->topicBoxWikicode = $this->p->cleanTopicBoxTitleParameter( $this->topicBoxWikicode );
 		$this->allArticleTitles = $this->p->getAllArticleTitles( $this->topicBoxWikicode, $this->nominationPageTitle );
