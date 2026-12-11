@@ -40,9 +40,7 @@ To access a Toolforge shell, I use WSL/Ubuntu to SSH into the command line: `ssh
 
 ```
 toolforge jobs run task-1 --command ./task-1.sh --image php8.4 --schedule "5 * * * *" --emails onfailure
-
 toolforge jobs run task-7 --command ./task-7.sh --image php8.4 --schedule "22,52 * * * *" --emails onfailure
-
 toolforge jobs run task-a --command ./task-a.sh --image php8.4 --schedule "0 13 * * *" --emails onfailure
 ```
 
@@ -56,9 +54,7 @@ If you want to delete and readd these (for example, to upgrade the PHP version),
 
 ```
 toolforge jobs delete task-1
-
 toolforge jobs delete task-7
-
 toolforge jobs delete task-a
 ```
 
