@@ -31,7 +31,7 @@ $CHARACTERS_TO_ECHO = 3000;
 $SHOW_API_READS = false;
 
 // test defaults
-// can override these defaults in the config file. putting it in the config file, which I usually skip deploying, reduces chances of accidentally deploying it, which I've done before and has caused bugs
+// override these defaults in config.php, not here. deploy.js refuses to deploy a config.php with test settings turned on, which prevents accidentally deploying them, which I've done before and has caused bugs
 $READ_ONLY_TEST_MODE = false;
 $TEST_PAGES = []; // Do not write your pages to test here. Write them in the config file.
 

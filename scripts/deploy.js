@@ -2,7 +2,8 @@
 /*
  * Deploys NovemBot to Toolforge:
  *   1. Prompt for the SSH key passphrase
- *   2. Check that the local files to upload exist (including the gitignored password files)
+ *   2. Check that the local files to upload exist (including the gitignored password files), and that no
+ *      config.php has test settings turned on ($TEST_PAGES not empty, or $READ_ONLY_TEST_MODE = true)
  *   3. SSH into login.toolforge.org and `become` the tool account
  *   4. Delete ~/error.log, ~/task-*.* and everything in ~/public_html/
  *   5. Upload src/task-*.sh to ~/ and src/public_html/* to ~/public_html/
@@ -39,6 +40,7 @@ class Deploy {
 		const passphrase = await this.promptHidden( 'SSH key passphrase: ' );
 		const creds = this.loadCredentials();
 		const uploadList = this.getUploadList();
+		this.checkForTestSettings();
 
 		try {
 			this.setupPassphrase( passphrase );
@@ -117,6 +119,73 @@ class Deploy {
 			this.fail( `These files are missing. Copy them from their .example files and fill them in:\n  src/${ missing.join( '\n  src/' ) }` );
 		}
 		return [ ...shFiles, 'public_html' ];
+	}
+
+	// Removes PHP comments (// ..., # ..., /* ... */) so that commented-out settings are ignored. Leaves strings alone.
+	stripPhpComments( code ) {
+		let output = '';
+		let quote = null;
+		for ( let i = 0; i < code.length; i++ ) {
+			const ch = code[ i ];
+			if ( quote ) {
+				output += ch;
+				if ( ch === '\\' ) {
+					output += code[ ++i ] || '';
+				} else if ( ch === quote ) {
+					quote = null;
+				}
+			} else if ( ch === '\'' || ch === '"' ) {
+				quote = ch;
+				output += ch;
+			} else if ( code.startsWith( '/*', i ) ) {
+				const end = code.indexOf( '*/', i + 2 );
+				i = end === -1 ? code.length : end + 1;
+			} else if ( code.startsWith( '//', i ) || ch === '#' ) {
+				const end = code.indexOf( '\n', i );
+				i = end === -1 ? code.length : end - 1;
+			} else {
+				output += ch;
+			}
+		}
+		return output;
+	}
+
+	// Refuses to deploy a config.php that has test settings turned on. The hourly cron job would use them:
+	// $TEST_PAGES makes Task 1 ignore pings and work on the test pages instead, and
+	// $READ_ONLY_TEST_MODE = true stops the bot from making edits.
+	checkForTestSettings() {
+		const problems = [];
+		for ( const taskDir of fs.readdirSync( this.publicHtmlDir ) ) {
+			const configPath = path.join( this.publicHtmlDir, taskDir, 'config.php' );
+			if ( !fs.existsSync( configPath ) ) {
+				continue;
+			}
+			const relativePath = `src/public_html/${ taskDir }/config.php`;
+			const code = this.stripPhpComments( fs.readFileSync( configPath, 'utf8' ) );
+
+			// If a variable is set more than once, the last one wins, same as in PHP.
+			const readOnlyValues = [ ...code.matchAll( /\$READ_ONLY_TEST_MODE\s*=\s*([^;]*);/g ) ];
+			if ( readOnlyValues.length ) {
+				const value = readOnlyValues[ readOnlyValues.length - 1 ][ 1 ].trim();
+				if ( !/^(false|0)$/i.test( value ) ) {
+					problems.push( `${ relativePath }: $READ_ONLY_TEST_MODE is ${ value }. Set it to false.` );
+				}
+			}
+
+			const testPagesValues = [ ...code.matchAll( /\$TEST_PAGES\s*=\s*(?:\[([\s\S]*?)\]|array\s*\(([\s\S]*?)\))\s*;/gi ) ];
+			if ( testPagesValues.length ) {
+				const last = testPagesValues[ testPagesValues.length - 1 ];
+				const contents = ( last[ 1 ] ?? last[ 2 ] ).replace( /[\s,]/g, '' );
+				if ( contents ) {
+					problems.push( `${ relativePath }: $TEST_PAGES is not empty. Empty it or comment out the pages.` );
+				}
+			} else if ( /\$TEST_PAGES\s*=/.test( code ) ) {
+				problems.push( `${ relativePath }: could not read $TEST_PAGES. Set it to [] or a list of pages in square brackets.` );
+			}
+		}
+		if ( problems.length ) {
+			this.fail( `Test settings are turned on, so nothing was deployed:\n  ${ problems.join( '\n  ' ) }` );
+		}
 	}
 
 	// Reads a line from the terminal without echoing it.
