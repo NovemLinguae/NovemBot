@@ -29,8 +29,8 @@ class WikiAPIWrapper {
 		$this->eh->echoAndFlush( "Log in", 'api_read' );
 		$this->wapi = new wikipedia();
 		$this->wapi->quiet = true;
-		// Format per https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy : <client name>/<version> (<contact information>) <library name>
-		$this->wapi->http->useragent = 'NovemBot/1.0 (Task 1; https://en.wikipedia.org/wiki/User:NovemBot; operator https://en.wikipedia.org/wiki/User:Novem_Linguae) botclasses.php';
+		// Format per https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy : <client name>/<version> (<contact information>) <library name>. Give the contact information as (wikipedia:en; User:NovemBot), with no URL anywhere in the string. Wikimedia's CDN rate limits bots by the contact information in their user agent, and it prefers a URL over a username, but it cuts URLs off at the first colon, so https://en.wikipedia.org/wiki/User:NovemBot would share a rate limit with every bot that links to an English Wikipedia user page. See modules/profile/files/cache/contact_info.lua in operations/puppet.
+		$this->wapi->http->useragent = 'NovemBot-Task1/1.0 (wikipedia:en; User:NovemBot) botclasses.php';
 		$this->wapi->login( $wiki_username, $wiki_password );
 
 		$this->editCount = 0;
