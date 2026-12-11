@@ -171,7 +171,8 @@ class SuspiciousImageFinder {
 	private function logInToWikipedia() {
 		$this->wikiAPI = new wikipedia();
 		$this->wikiAPI->quiet = true;
-		$this->wikiAPI->http->useragent = '[[en:User:NovemBot]] task B, owner [[en:User:Novem Linguae]], framework [[en:User:RMCD_bot/botclasses.php]]';
+		// Format per https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy : <client name>/<version> (<contact information>) <library name>
+		$this->wikiAPI->http->useragent = 'NovemBot/1.0 (Task B; https://en.wikipedia.org/wiki/User:NovemBot; operator https://en.wikipedia.org/wiki/User:Novem_Linguae) botclasses.php';
 		$this->wikiAPI->login( $this->wiki_username, $this->wiki_password );
 	}
 

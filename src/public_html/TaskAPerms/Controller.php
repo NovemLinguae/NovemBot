@@ -69,7 +69,8 @@ class Controller {
 
 	public function logIn() {
 		View::print( "\nLogging in...\n" );
-		$this->wp->http->useragent = '[[en:User:NovemBot]] task A, owner [[en:User:Novem Linguae]], framework [[en:User:RMCD_bot/botclasses.php]]';
+		// Format per https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy : <client name>/<version> (<contact information>) <library name>
+		$this->wp->http->useragent = 'NovemBot/1.0 (Task A; https://en.wikipedia.org/wiki/User:NovemBot; operator https://en.wikipedia.org/wiki/User:Novem_Linguae) botclasses.php';
 		$this->wp->login( $this->wikiUsername, $this->wikiPassword );
 		View::print( "Done!\n" );
 	}

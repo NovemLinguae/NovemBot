@@ -29,7 +29,8 @@ class WikiAPIWrapper {
 		$this->eh->echoAndFlush( "Log in", 'api_read' );
 		$this->wapi = new wikipedia();
 		$this->wapi->quiet = true;
-		$this->wapi->http->useragent = '[[en:User:NovemBot]], owner [[en:User:Novem Linguae]], framework [[en:User:RMCD_bot/botclasses.php]]';
+		// Format per https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy : <client name>/<version> (<contact information>) <library name>
+		$this->wapi->http->useragent = 'NovemBot/1.0 (Task 1; https://en.wikipedia.org/wiki/User:NovemBot; operator https://en.wikipedia.org/wiki/User:Novem_Linguae) botclasses.php';
 		$this->wapi->login( $wiki_username, $wiki_password );
 
 		$this->editCount = 0;
