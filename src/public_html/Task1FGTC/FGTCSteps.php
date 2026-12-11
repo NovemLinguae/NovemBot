@@ -42,7 +42,7 @@ class FGTCSteps {
 	}
 
 	public function execute( $pagesToPromote ) {
-		// Catch Throwable, not just GiveUpOnThisTopic. The pings were already marked read before this runs, so if an unexpected error (such as botclasses' "HTTP Error.") crashed the run, the request would be lost and no one would be told. handleError() writes the error to the nomination page and pings the maintainer instead.
+		// Catch Throwable, not just GiveUpOnThisTopic. The pings were already marked read before this runs, so if an unexpected error (such as botclasses' "HTTP Error.") crashed the run, the request would be lost and no one would be told. handleError() writes the error to the nomination page and the log page instead.
 		foreach ( $pagesToPromote as $key => $this->nominationPageTitle ) {
 			// First pass that is read only, to check for errors.
 			$this->wapi->setReadOnlyMode( true );
@@ -408,10 +408,10 @@ class FGTCSteps {
 
 		// If writing the error to the wiki fails too (for example, the API is down), report it in the console and move on to the next topic.
 		try {
-			// write error to /archive1 page, and ping maintainer
+			// write error to /archive1 page
 			$this->nominationPageWikicode = $this->wapi->getpage( $this->nominationPageTitle );
 			$this->nominationPageWikicode = $this->p->markError( $this->nominationPageWikicode, $this->nominationPageTitle, $errorMessage );
-			$editSummary = 'Log issue that prevented this topic from being promoted by the promotion bot. Ping [[User:Novem Linguae]]. (NovemBot Task 1)';
+			$editSummary = 'Log issue that prevented this topic from being promoted by the promotion bot. (NovemBot Task 1)';
 			$this->wapi->editSimple( $this->nominationPageTitle, $this->nominationPageWikicode, $editSummary );
 
 			// write error to log page
