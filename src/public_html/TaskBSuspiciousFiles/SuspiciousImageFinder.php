@@ -75,7 +75,8 @@ class SuspiciousImageFinder {
 	private function connectToSQLDatabases() {
 		// Must use database_p. database will not work.
 		$this->enwiki = new PDO( "mysql:host=enwiki.analytics.db.svc.wikimedia.cloud;dbname=enwiki_p", $this->databaseConfigFile['user'], $this->databaseConfigFile['password'] );
-		$this->enwiki->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_WARNING );
+		// Throw on any SQL error. Otherwise a failed query quietly returns no rows, and the bot publishes a partial list.
+		$this->enwiki->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION );
 	}
 
 	private function getFiles( $i ) {
