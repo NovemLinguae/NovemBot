@@ -5,7 +5,7 @@
  *   2. Check that the local files to upload exist (including the gitignored password files), and that no config.php has test settings turned on ($TEST_PAGES not empty, or $READ_ONLY_TEST_MODE = true)
  *   3. SSH into login.toolforge.org and `become` the tool account
  *   4. Delete ~/error.log, ~/task-*.* and everything in ~/public_html/
- *   5. Upload src/task-*.sh to ~/ and src/public_html/* to ~/public_html/
+ *   5. Upload src/task-*.sh and src/.lighttpd.conf to ~/ and src/public_html/* to ~/public_html/
  *   6. chmod 0600 the password files (config.php) so only the tool account can read them
  *   7. chmod 0700 the .sh files so they can execute, and so only the tool account can read them
  *
@@ -114,7 +114,8 @@ class Deploy {
 		if ( missing.length ) {
 			this.fail( `These files are missing. Copy them from their .example files and fill them in:\n  src/${ missing.join( '\n  src/' ) }` );
 		}
-		return [ ...shFiles, 'public_html' ];
+		const extraFiles = fs.existsSync( path.join( this.srcDir, '.lighttpd.conf' ) ) ? [ '.lighttpd.conf' ] : [];
+		return [ ...shFiles, ...extraFiles, 'public_html' ];
 	}
 
 	// Removes PHP comments (// ..., # ..., /* ... */) so that commented-out settings are ignored. Leaves strings alone.
@@ -318,7 +319,7 @@ class Deploy {
 		console.log( `Uploading: src/${ uploadList.join( ', src/' ) }` );
 		await this.remote( creds, steps.join( ' && ' ), this.tar( uploadList ) );
 
-		console.log( `\nDeploy complete. Check the permissions above: config.php should be -rw------- and the .sh files -rwx------.\nhttps://${ creds.TOOLFORGE_TOOL_NAME }.toolforge.org/` );
+		console.log( `\nDeploy complete. Check the permissions above: config.php should be -rw------- and the .sh files -rwx------.\nIf src/.lighttpd.conf changed, restart the webservice so it takes effect: toolforge webservice php8.4 restart\nhttps://${ creds.TOOLFORGE_TOOL_NAME }.toolforge.org/` );
 	}
 }
 

@@ -7,6 +7,21 @@ class EchoHelper {
 		$this->h = $h;
 	}
 
+	/**
+	 * Call this before any output. Sets things up so that echoAndFlush() output shows up in the browser as it happens, instead of all at once at the end. On Toolforge this also needs `server.stream-response-body = 2` in ~/.lighttpd.conf (see src/.lighttpd.conf), otherwise lighttpd holds the whole response until PHP finishes.
+	 */
+	public static function setUpStreaming(): void {
+		// Ask any nginx proxy in front of the tool not to buffer the response
+		header( 'X-Accel-Buffering: no' );
+		// Stop browsers from holding back the start of the page while they guess its content type
+		header( 'X-Content-Type-Options: nosniff' );
+		// Turn off PHP's own output buffering (output_buffering = 4096 in php.ini), which would hold back the first 4 KB of output
+		while ( ob_get_level() > 0 ) {
+			ob_end_flush();
+		}
+		ob_implicit_flush( true );
+	}
+
 	/** Echo to the browser instantly, without a delay. Also, convert to HTML so we don't need to use Content-Type:text/plain, which displays HTML error messages incorrectly. Also, put a border around each message. */
 	public function echoAndFlush( string $str, string $type ): void {
 		global $SHORT_WIKICODE_IN_CONSOLE, $CHARACTERS_TO_ECHO, $SHOW_API_READS;
@@ -72,10 +87,11 @@ class EchoHelper {
 		$str = '<div style="border: 2px solid black; margin-bottom: 1em; background-color: ' . $color . ';"><b><u>' . $description . '</u></b>:<br />' . $str . '</div>';
 
 		echo $str;
-		flush();
+		// ob_flush() moves output from PHP's buffer to the web server, then flush() sends it on to the browser. In the other order, each message would wait for the next one.
 		if ( ob_get_level() > 0 ) {
 			ob_flush();
 		}
+		flush();
 	}
 
 	public function html_var_export( $arr, $type ) {

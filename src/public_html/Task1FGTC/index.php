@@ -49,6 +49,10 @@ if (
 	die( 'Invalid password.' );
 }
 
+// Before bootstrap.php, which outputs the page's <head> via css.php
+require_once 'EchoHelper.php';
+EchoHelper::setUpStreaming();
+
 require_once 'bootstrap.php';
 
 $h = new Helper();

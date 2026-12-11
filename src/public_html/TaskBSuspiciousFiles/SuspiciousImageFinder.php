@@ -54,6 +54,15 @@ class SuspiciousImageFinder {
 
 	private function setHeader() {
 		header( 'Content-Type: text/plain; charset=utf-8' );
+		// Ask any nginx proxy in front of the tool not to buffer the response
+		header( 'X-Accel-Buffering: no' );
+		// Stop browsers from holding back the start of a text/plain page while they guess its content type
+		header( 'X-Content-Type-Options: nosniff' );
+		// Turn off PHP's own output buffering (output_buffering = 4096 in php.ini), which would hold back the first 4 KB of output. On Toolforge, streaming also needs `server.stream-response-body = 2` in ~/.lighttpd.conf (see src/.lighttpd.conf).
+		while ( ob_get_level() > 0 ) {
+			ob_end_flush();
+		}
+		ob_implicit_flush( true );
 	}
 
 	private function setErrorReporting() {
@@ -82,6 +91,7 @@ class SuspiciousImageFinder {
 
 	private function echoAndFlush( $str ) {
 		echo $str;
+		flush();
 	}
 
 	private function connectToSQLDatabases() {

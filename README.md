@@ -69,6 +69,8 @@ toolforge webservice stop
 toolforge webservice php8.4 start
 ```
 
+Restart the webservice when changing PHP versions or when updating `.lighttpd.conf`.
+
 ### Special:BotPasswords permissions
 
 One bot password is shared by all tasks. It needs these grants:

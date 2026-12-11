@@ -1,9 +1,11 @@
 <?php
 
 require_once 'config.php';
+require_once 'EchoHelper.php';
+// Before css.php, which outputs the page's <head>
+EchoHelper::setUpStreaming();
 require_once 'css.php';
 require_once 'botclasses.php';
-require_once 'EchoHelper.php';
 require_once 'Helper.php';
 require_once 'RFACount.php';
 require_once 'WikiAPIWrapper.php';
