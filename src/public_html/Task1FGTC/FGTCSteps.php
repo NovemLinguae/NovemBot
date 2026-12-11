@@ -39,12 +39,13 @@ class FGTCSteps {
 	}
 
 	public function execute( $pagesToPromote ) {
+		// Catch Throwable, not just GiveUpOnThisTopic. The pings were already marked read before this runs, so if an unexpected error (such as botclasses' "HTTP Error.") crashed the run, the request would be lost and no one would be told. handleError() writes the error to the nomination page and pings the maintainer instead.
 		foreach ( $pagesToPromote as $key => $this->nominationPageTitle ) {
 			// First pass that is read only, to check for errors.
 			$this->wapi->setReadOnlyMode( true );
 			try {
 				$this->doSteps();
-			} catch ( GiveUpOnThisTopic $e ) {
+			} catch ( Throwable $e ) {
 				// If error, switch back to write mode so we can write the error message.
 				$this->wapi->setReadOnlyMode( $this->READ_ONLY_TEST_MODE );
 				$this->handleError( $e );
@@ -55,7 +56,7 @@ class FGTCSteps {
 			$this->wapi->setReadOnlyMode( $this->READ_ONLY_TEST_MODE );
 			try {
 				$this->doSteps();
-			} catch ( GiveUpOnThisTopic $e ) {
+			} catch ( Throwable $e ) {
 				$this->handleError( $e );
 			}
 		}
@@ -338,8 +339,12 @@ class FGTCSteps {
 		);
 	}
 
-	private function handleError( $e ) {
+	private function handleError( Throwable $e ) {
 		$errorMessage = $e->getMessage();
+		// GiveUpOnThisTopic messages are written for humans. For anything else, say what kind of error it was, since the message alone (such as "HTTP Error.") may not make sense.
+		if ( !( $e instanceof GiveUpOnThisTopic ) ) {
+			$errorMessage = 'Unexpected error (' . get_class( $e ) . '): ' . $errorMessage;
+		}
 
 		$this->eh->logError( $errorMessage );
 
@@ -361,7 +366,7 @@ class FGTCSteps {
 				(string)$this->topicWikipediaPageTitle,
 				(string)$this->goodOrFeatured
 			);
-		} catch ( Exception $e2 ) {
+		} catch ( Throwable $e2 ) {
 			$this->eh->echoAndFlush( 'Could not write the above error to the wiki: ' . $e2->getMessage(), 'error' );
 		}
 	}
