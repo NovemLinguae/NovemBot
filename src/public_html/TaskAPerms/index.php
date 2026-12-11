@@ -9,7 +9,7 @@ require_once 'botclasses.php';
 require_once 'Controller.php';
 require_once 'Database.php';
 require_once 'HardCodedSocks.php';
-require_once 'logininfo.php';
+require_once 'config.php';
 require_once 'Query.php';
 require_once 'UserList.php';
 require_once 'View.php';
@@ -17,7 +17,7 @@ require_once 'View.php';
 View::setHeaders();
 // set_time_limit(1440);    # 24 minutes
 
-View::dieIfInvalidPassword( $urlAndCliPassword );
+View::dieIfInvalidPassword( $config['httpAndBashPassword'] );
 
 View::print( "PHP version: " . PHP_VERSION . "\n\n" );
 
@@ -27,7 +27,7 @@ $centralauth = Database::create( 'centralauth' );
 $ul = new UserList();
 $wp = new wikipedia();
 
-$c = new Controller( $enwiki, $metawiki, $centralauth, $ul, $wp, $wikiUsername, $wikiPassword );
+$c = new Controller( $enwiki, $metawiki, $centralauth, $ul, $wp, $config['wikiUsername'], $config['wikiPassword'] );
 
 $c->addCentralAuthUsers( 'founder' );
 $c->addCentralAuthUsers( 'steward' );

@@ -1,6 +1,0 @@
-<?php
-
-$wikiUsername = '';
-$wikiPassword = '';
-
-$urlAndCliPassword = '';

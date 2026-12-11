@@ -6,7 +6,7 @@
  *   3. SSH into login.toolforge.org and `become` the tool account
  *   4. Delete ~/error.log, ~/task-*.* and everything in ~/public_html/
  *   5. Upload src/task-*.sh to ~/ and src/public_html/* to ~/public_html/
- *   6. chmod 0600 the password files (config.php, logininfo.php) so only the tool account can read them
+ *   6. chmod 0600 the password files (config.php) so only the tool account can read them
  *   7. chmod 0700 the .sh files so they can execute, and so only the tool account can read them
  *
  * Steps 3-7 run in a single SSH session, so you only connect once.
@@ -109,8 +109,8 @@ class Deploy {
 		const requiredFiles = [
 			'public_html/Task1FGTC/config.php',
 			'public_html/Task7RFACount/config.php',
-			'public_html/TaskAPerms/logininfo.php',
-			'public_html/TaskBSuspiciousFiles/logininfo.php'
+			'public_html/TaskAPerms/config.php',
+			'public_html/TaskBSuspiciousFiles/config.php'
 		];
 		const missing = requiredFiles.filter( ( file ) => !fs.existsSync( path.join( this.srcDir, file ) ) );
 		if ( missing.length ) {
@@ -249,7 +249,7 @@ class Deploy {
 			// Strip Windows line endings from the bash files, in case an editor added them. A \r would end up in the password.
 			'sed -i "s/\\r\\$//" task-*.sh',
 			// Hide passwords: 0600 for password files, 0700 for bash files
-			'find public_html -type f \\( -name config.php -o -name logininfo.php \\) -exec chmod 0600 {} +',
+			'find public_html -type f -name config.php -exec chmod 0600 {} +',
 			'find . -maxdepth 1 -type f -name "*.sh" -exec chmod 0700 {} +',
 			'find public_html -type f -name "*.sh" -exec chmod 0700 {} +',
 			// Show the result
@@ -259,7 +259,7 @@ class Deploy {
 		console.log( `Uploading: src/${ uploadList.join( ', src/' ) }` );
 		await this.remote( creds, steps.join( ' && ' ), this.tar( uploadList ) );
 
-		console.log( `\nDeploy complete. Check the permissions above: config.php and logininfo.php should be -rw------- and the .sh files -rwx------.\nhttps://${ creds.TOOLFORGE_TOOL_NAME }.toolforge.org/` );
+		console.log( `\nDeploy complete. Check the permissions above: config.php should be -rw------- and the .sh files -rwx------.\nhttps://${ creds.TOOLFORGE_TOOL_NAME }.toolforge.org/` );
 	}
 }
 

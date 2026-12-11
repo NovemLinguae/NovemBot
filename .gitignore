@@ -4,7 +4,6 @@
 config.php
 coverage-reports/
 coverage/
-logininfo.php
 replica.my.cnf
 task-*.sh
 vendor/

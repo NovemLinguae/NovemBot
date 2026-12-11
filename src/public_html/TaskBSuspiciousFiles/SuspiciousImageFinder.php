@@ -8,7 +8,7 @@
 // Note: SDZeroBot's {{Database report}} template is a good option to replace this kind of bot (a bot that runs an SQL query and then prints a result somewhere). Example: https://en.wikipedia.org/wiki/User:Minorax/upf
 
 include "botclasses.php";
-include "logininfo.php";
+include "config.php";
 
 class SuspiciousImageFinder {
 	protected $get;
@@ -164,4 +164,4 @@ class SuspiciousImageFinder {
 $workingDirectory = posix_getpwuid( posix_getuid() );
 $databaseConfigFile = parse_ini_file( $workingDirectory['dir'] . "/replica.my.cnf" );
 $sff = new SuspiciousImageFinder();
-$sff->execute( $_GET, $http_get_password, $argv, $wiki_username, $wiki_password, $databaseConfigFile );
+$sff->execute( $_GET, $config['httpAndBashPassword'], $argv, $config['wikiUsername'], $config['wikiPassword'], $databaseConfigFile );
