@@ -34,10 +34,13 @@ class SuspiciousImageFinder {
 		$this->printPHPVersion();
 		$this->connectToSQLDatabases();
 		$i = 1;
-		$result = true;
 		$filesMatchingCriteria = '';
-		while ( $result ) {
+		// Keep going until the database runs out of files. Don't stop just because a batch had no matches, or files in later batches would never get checked.
+		while ( true ) {
 			$filesToCheck = $this->getFiles( $i );
+			if ( !$filesToCheck ) {
+				break;
+			}
 			$result = $this->checkFiles( $filesToCheck );
 			$this->echoAndFlush( "\n\nResult: " . var_export( $result, true ) );
 			$filesMatchingCriteria .= $result;
