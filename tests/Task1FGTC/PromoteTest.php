@@ -930,6 +930,20 @@ Only this one should be detected:
 		$this->assertSame( '{{Featured topic box|title=Test article}}', $result );
 	}
 
+	public function test_setTopicBoxTitleParameter_blankTitle_titleStartsWithDigit() {
+		$topicBoxWikicode = '{{Featured topic box|title=}}';
+		$mainArticleTitle = '2008 Summer Olympics';
+		$result = $this->p->setTopicBoxTitleParameter( $topicBoxWikicode, $mainArticleTitle );
+		$this->assertSame( '{{Featured topic box|title=2008 Summer Olympics}}', $result );
+	}
+
+	public function test_setTopicBoxTitleParameter_blankTitle_titleContainsDollarSign() {
+		$topicBoxWikicode = '{{Featured topic box|title=}}';
+		$mainArticleTitle = 'The $100,000 Pyramid';
+		$result = $this->p->setTopicBoxTitleParameter( $topicBoxWikicode, $mainArticleTitle );
+		$this->assertSame( '{{Featured topic box|title=The $100,000 Pyramid}}', $result );
+	}
+
 	public function test_setTopicBoxTitleParameter_alreadyHasTitle() {
 		$topicBoxWikicode = '{{Featured topic box|title=Test article}}';
 		$mainArticleTitle = 'Test article';

@@ -477,7 +477,7 @@ $wikiProjectBanners";
 		// gmdate = UTC
 		$date = date( 'j M', $timestamp );
 		// list type to use: * not #, per example: https://en.wikipedia.org/wiki/Wikipedia:Goings-on/November_29,_2020. Although it looks like EnterpriseyBot has switched to # for the articles section. The lists and pictures sections have remained *.
-		$newWikicode = preg_replace( "/('''\[\[Wikipedia:Featured topics\|Topics]] that gained featured status'''.*?)(\|})/s", "$1* [[$topicWikipediaPageTitle|$topicTitle]] ($date)\n$2", $goingsOnWikicode );
+		$newWikicode = preg_replace( "/('''\[\[Wikipedia:Featured topics\|Topics]] that gained featured status'''.*?)(\|})/s", '${1}' . $this->h->escapePregReplacement( "* [[$topicWikipediaPageTitle|$topicTitle]] ($date)\n" ) . '${2}', $goingsOnWikicode );
 		if ( $newWikicode == $goingsOnWikicode ) {
 			throw new GiveUpOnThisTopic( "On page [[$goingsOnTitle]], unable to figure out where to insert code." );
 		}
@@ -485,7 +485,7 @@ $wikiProjectBanners";
 	}
 
 	public function addTopicToNewFeaturedContent( $newFeaturedContentTitle, $newFeaturedContentWikicode, $topicWikipediaPageTitle, $topicTitle ) {
-		$newWikicode = preg_replace( "/(<!-- Topics \(15, most recent first\) -->)/", "$1\n* [[$topicWikipediaPageTitle|$topicTitle]]", $newFeaturedContentWikicode );
+		$newWikicode = preg_replace( "/(<!-- Topics \(15, most recent first\) -->)/", '${1}' . $this->h->escapePregReplacement( "\n* [[$topicWikipediaPageTitle|$topicTitle]]" ), $newFeaturedContentWikicode );
 		if ( $newWikicode == $newFeaturedContentWikicode ) {
 			throw new GiveUpOnThisTopic( "On page [[$newFeaturedContentTitle]], unable to figure out where to insert code." );
 		}
@@ -499,7 +499,7 @@ $wikiProjectBanners";
 			throw new GiveUpOnThisTopic( "On page [[$newFeaturedContentTitle]], unable to find wikicode for 15 most recent topics." );
 		}
 		$wikicode15MostRecentTopics = $this->h->deleteLastLineOfString( $wikicode15MostRecentTopics );
-		$newWikicode = preg_replace( "/(<!-- Topics \(15, most recent first\) -->\n)(.*?)(<\/div>)/s", "$1$wikicode15MostRecentTopics\n\n$3", $newFeaturedContentWikicode );
+		$newWikicode = preg_replace( "/(<!-- Topics \(15, most recent first\) -->\n)(.*?)(<\/div>)/s", '${1}' . $this->h->escapePregReplacement( "$wikicode15MostRecentTopics\n\n" ) . '${3}', $newFeaturedContentWikicode );
 		if ( $newWikicode == $newFeaturedContentWikicode ) {
 			throw new GiveUpOnThisTopic( "On page [[$newFeaturedContentTitle]], unable to delete oldest topic." );
 		}
@@ -641,7 +641,7 @@ $wikiProjectBanners";
 		$hasBlankTitleParameter = preg_match( '/(\|\s*title\s*=)(\s*)([\|\}])/is', $topicBoxWikicode );
 		$hasTitleParameter = preg_match( '/\|\s*title\s*=/is', $topicBoxWikicode );
 		if ( $hasBlankTitleParameter ) {
-			return preg_replace( '/(\|\s*title\s*=)(\s*)([\|\}])/is', "$1$mainArticleTitle$3", $topicBoxWikicode );
+			return preg_replace( '/(\|\s*title\s*=)(\s*)([\|\}])/is', '${1}' . $this->h->escapePregReplacement( $mainArticleTitle ) . '${3}', $topicBoxWikicode );
 		// if |title is not found, append it to the end of the template
 		} elseif ( !$hasTitleParameter ) {
 			return $this->h->insertCodeAtEndOfFirstTemplate( $topicBoxWikicode, 'featured topic box', "|title=$mainArticleTitle" );

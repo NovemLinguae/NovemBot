@@ -69,10 +69,17 @@ class Helper {
 		return substr_replace( $oldstr, $str_to_insert, $pos, 0 );
 	}
 
+	/**
+	 * Escapes text so that preg_replace() inserts it as-is. In a preg_replace() replacement string, $1, $12, \\1, etc. mean "insert this matched group", so text such as "$100" or a title starting with a digit right after $1 would otherwise be mangled. Use ${1} rather than $1 next to the escaped text.
+	 */
+	public function escapePregReplacement( string $string ): string {
+		return str_replace( [ '\\', '$' ], [ '\\\\', '\\$' ], $string );
+	}
+
 	public function insertCodeAtEndOfFirstTemplate( $wikicode, $templateNameRegExNoDelimiters, $codeToInsert ) {
 		// This uses RegEx recursion (?2) to handle nested braces {{ }}.
 		// https://regex101.com/r/GmiY1z/1
-		return preg_replace( '/({{' . $templateNameRegExNoDelimiters . '\s*\|?((?:(?!{{|}}).|{{(?2)}})*))(}})/is', "$1\n$codeToInsert\n$3", $wikicode, 1 );
+		return preg_replace( '/({{' . $templateNameRegExNoDelimiters . '\s*\|?((?:(?!{{|}}).|{{(?2)}})*))(}})/is', '${1}' . $this->escapePregReplacement( "\n$codeToInsert\n" ) . '${3}', $wikicode, 1 );
 	}
 
 	public function preg_position( $regex, $haystack ) {

@@ -252,6 +252,22 @@ test', $result );
 		$this->assertSame( $expected, $result );
 	}
 
+	public function test_insertCodeAtEndOfFirstTemplate_codeContainsDollarSignAndBackslash() {
+		$templateNameRegEx = 'Article ?history';
+		$codeToInsert = '|ft1name=The $100,000 Pyramid \\1 $1';
+		$wikicode = '{{Article history|test}}';
+		$result = $this->h->insertCodeAtEndOfFirstTemplate( $wikicode, $templateNameRegEx, $codeToInsert );
+		$this->assertSame(
+'{{Article history|test
+|ft1name=The $100,000 Pyramid \\1 $1
+}}', $result );
+	}
+
+	public function test_escapePregReplacement() {
+		$result = preg_replace( '/(x)/', '${1}' . $this->h->escapePregReplacement( '12 $1 \\1 $100' ), 'x' );
+		$this->assertSame( 'x12 $1 \\1 $100', $result );
+	}
+
 	public function test_convertTimestampToOffsetFormat_normal() {
 		$string = '2022-11-25T12:05:26Z';
 		$result = $this->h->convertTimestampToOffsetFormat( $string );
