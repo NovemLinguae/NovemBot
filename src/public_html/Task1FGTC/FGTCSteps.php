@@ -341,21 +341,26 @@ class FGTCSteps {
 
 		$this->eh->logError( $errorMessage );
 
-		// write error to /archive1 page, and ping maintainer
-		$this->nominationPageWikicode = $this->wapi->getpage( $this->nominationPageTitle );
-		$this->nominationPageWikicode = $this->p->markError( $this->nominationPageWikicode, $this->nominationPageTitle, $errorMessage );
-		$editSummary = 'Log issue that prevented this topic from being promoted by the promotion bot. Ping [[User:Novem Linguae]]. (NovemBot Task 1)';
-		$this->wapi->editSimple( $this->nominationPageTitle, $this->nominationPageWikicode, $editSummary );
+		// If writing the error to the wiki fails too (for example, the API is down), report it in the console and move on to the next topic.
+		try {
+			// write error to /archive1 page, and ping maintainer
+			$this->nominationPageWikicode = $this->wapi->getpage( $this->nominationPageTitle );
+			$this->nominationPageWikicode = $this->p->markError( $this->nominationPageWikicode, $this->nominationPageTitle, $errorMessage );
+			$editSummary = 'Log issue that prevented this topic from being promoted by the promotion bot. Ping [[User:Novem Linguae]]. (NovemBot Task 1)';
+			$this->wapi->editSimple( $this->nominationPageTitle, $this->nominationPageWikicode, $editSummary );
 
-		// write error to log page
-		$this->logPageWikicode = $this->wapi->getpage( $this->logPageTitle );
-		$this->logPageWikicode .= "\n* [[$this->nominationPageTitle]] - ~~~~~ - <span style=\"color: red; font-weight: bold;\">ERROR:</span> <code><nowiki>$errorMessage</nowiki></code>";
-		$this->wapi->edit(
-			$this->logPageTitle,
-			$this->logPageWikicode,
-			// typecast these from null to '', in case these aren't set at the time of the error
-			(string)$this->topicWikipediaPageTitle,
-			(string)$this->goodOrFeatured
-		);
+			// write error to log page
+			$this->logPageWikicode = $this->wapi->getpage( $this->logPageTitle );
+			$this->logPageWikicode .= "\n* [[$this->nominationPageTitle]] - ~~~~~ - <span style=\"color: red; font-weight: bold;\">ERROR:</span> <code><nowiki>$errorMessage</nowiki></code>";
+			$this->wapi->edit(
+				$this->logPageTitle,
+				$this->logPageWikicode,
+				// typecast these from null to '', in case these aren't set at the time of the error
+				(string)$this->topicWikipediaPageTitle,
+				(string)$this->goodOrFeatured
+			);
+		} catch ( Exception $e2 ) {
+			$this->eh->echoAndFlush( 'Could not write the above error to the wiki: ' . $e2->getMessage(), 'error' );
+		}
 	}
 }

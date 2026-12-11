@@ -40,8 +40,32 @@ class WikiAPIWrapper {
 		$this->READ_ONLY_TEST_MODE = $READ_ONLY_TEST_MODE;
 	}
 
+	/**
+	 * Builds the exception to throw when an API call fails, so that a failed call is never mistaken for a blank page or a successful edit.
+	 * @param string $whatWeWereDoing For the error message. Example: "edit [[Wikipedia:Goings-on]]"
+	 * @param mixed $response The decoded API response.
+	 */
+	private function apiFailure( string $whatWeWereDoing, $response ): GiveUpOnThisTopic {
+		if ( isset( $response['error'] ) ) {
+			$details = ( $response['error']['code'] ?? '' ) . ': ' . ( $response['error']['info'] ?? '' );
+		} else {
+			$details = substr( (string)json_encode( $response ), 0, 500 );
+		}
+		return new GiveUpOnThisTopic( "API error when trying to $whatWeWereDoing. $details" );
+	}
+
+	/**
+	 * @return string|false The page's wikitext, or false if the page doesn't exist.
+	 * @throws GiveUpOnThisTopic If the API returns an error.
+	 */
 	public function getpage( string $namespace_and_title ) {
-		$output = $this->wapi->getpage( $namespace_and_title );
+		$response = $this->wapi->query( '?action=query&format=json&prop=revisions&rvslots=main&rvlimit=1&rvprop=content&titles=' . urlencode( $namespace_and_title ) );
+		if ( isset( $response['error'] ) || !isset( $response['query']['pages'] ) || !is_array( $response['query']['pages'] ) ) {
+			throw $this->apiFailure( "read [[$namespace_and_title]]", $response );
+		}
+		$page = reset( $response['query']['pages'] );
+		$output = $page['revisions'][0]['slots']['main']['*'] ?? false;
+
 		$message = "Read data from page: $namespace_and_title";
 		$message .= "\n\n$output";
 		$this->eh->echoAndFlush( $message, 'api_read' );
@@ -51,6 +75,9 @@ class WikiAPIWrapper {
 
 	public function getUnreadPings() {
 		$output = $this->wapi->query( '?action=query&format=json&meta=notifications&notfilter=!read' );
+		if ( isset( $output['error'] ) || !isset( $output['query']['notifications']['list'] ) ) {
+			throw $this->apiFailure( 'get the list of unread pings', $output );
+		}
 		$message = "Getting list of pings";
 		$message .= "\n\n" . var_export( $output, true );
 		$this->eh->echoAndFlush( $message, 'api_read' );
@@ -59,11 +86,30 @@ class WikiAPIWrapper {
 
 	public function markAllPingsRead() {
 		$csrfToken = $this->wapi->query( '?action=query&format=json&meta=tokens' );
+		if ( !isset( $csrfToken['query']['tokens']['csrftoken'] ) ) {
+			throw $this->apiFailure( 'get a CSRF token', $csrfToken );
+		}
 		$csrfToken = $csrfToken['query']['tokens']['csrftoken'];
 		$output = $this->wapi->query( "?action=echomarkread&format=json&all=1", [ 'token' => $csrfToken ] );
+		if ( !is_array( $output ) || isset( $output['error'] ) ) {
+			throw $this->apiFailure( 'mark all pings read', $output );
+		}
 		$message = "Marking all pings read";
 		$message .= "\n\n" . var_export( $output, true );
 		$this->eh->echoAndFlush( $message, 'api_read' );
+	}
+
+	/**
+	 * @param string $namespaceAndTitle For the error message.
+	 * @param mixed $response The decoded response from botclasses edit().
+	 * @throws GiveUpOnThisTopic If the edit didn't succeed.
+	 */
+	private function checkEditResponse( string $namespaceAndTitle, $response ): void {
+		if ( ( $response['edit']['result'] ?? '' ) !== 'Success' ) {
+			throw $this->apiFailure( "edit [[$namespaceAndTitle]]", $response );
+		}
+		// If the new wikitext is the same as the old, the edit succeeds but makes no revision, and there's no newtimestamp.
+		$this->mostRecentRevisionTimestamp = $response['edit']['newtimestamp'] ?? $this->mostRecentRevisionTimestamp;
 	}
 
 	/**
@@ -90,7 +136,7 @@ class WikiAPIWrapper {
 				$wikicode,
 				$editSummary
 			);
-			$this->mostRecentRevisionTimestamp = $response['edit']['newtimestamp'];
+			$this->checkEditResponse( $namespaceAndTitle, $response );
 			$this->editCount++;
 			sleep( $this->SECONDS_BETWEEN_API_EDITS );
 		}
@@ -110,7 +156,7 @@ class WikiAPIWrapper {
 				$wikicode,
 				$editSummary
 			);
-			$this->mostRecentRevisionTimestamp = $response['edit']['newtimestamp'];
+			$this->checkEditResponse( $namespaceAndTitle, $response );
 			$this->editCount++;
 			sleep( $this->SECONDS_BETWEEN_API_EDITS );
 		}
@@ -137,6 +183,9 @@ class WikiAPIWrapper {
 		];
 
 		$output = $this->query( $parameters );
+		if ( isset( $output['error'] ) || !isset( $output['query']['pages'][0]['revisions'][0]['revid'] ) ) {
+			throw $this->apiFailure( "get the latest revision ID of [[$pageTitle]]", $output );
+		}
 		$output = $output['query']['pages'][0]['revisions'][0]['revid'];
 
 		$message = "Getting revision ID of latest revision";

@@ -38,6 +38,10 @@ $rfaCount = new RFACount();
 $eh->echoAndFlush( "PHP version: " . PHP_VERSION, 'variable' );
 
 $rfaPageWikitext = $wapi->getpage( 'Wikipedia:Requests for adminship' );
+// Don't write a count of 0 just because the page came back blank.
+if ( !$rfaPageWikitext ) {
+	throw new Exception( 'Wikipedia:Requests for adminship is missing or blank. Not updating the counts.' );
+}
 
 $rfaCount->doRFA( $wapi, $rfaPageWikitext );
 $rfaCount->doRFB( $wapi, $rfaPageWikitext );
