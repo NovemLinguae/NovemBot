@@ -9,8 +9,7 @@ class View {
 	}
 
 	public static function setHeaders() {
-		// Content-Encoding: none disables gzip compression, which may help fix an issue with flushing
-		header( 'Content-Type:text/plain; charset=utf-8; Content-Encoding: none' );
+		header( 'Content-Type: text/plain; charset=utf-8' );
 	}
 
 	public static function dieIfInvalidPassword( $correctPassword ) {

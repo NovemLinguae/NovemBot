@@ -53,7 +53,7 @@ class SuspiciousImageFinder {
 	}
 
 	private function setHeader() {
-		header( 'Content-Type:text/plain; charset=utf-8; Content-Encoding: none' );
+		header( 'Content-Type: text/plain; charset=utf-8' );
 	}
 
 	private function setErrorReporting() {
