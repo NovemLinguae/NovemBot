@@ -9,9 +9,10 @@ class Query {
 			SELECT user_name
 			FROM user
 			JOIN user_groups ON ug_user = user_id
-			WHERE ug_group = '" . $perm . "'
+			WHERE ug_group = :perm
 			ORDER BY user_name ASC;
 		" );
+		$query->bindValue( ':perm', $perm, PDO::PARAM_STR );
 		$query->execute();
 		return $query->fetchAll();
 	}
@@ -22,9 +23,10 @@ class Query {
 			SELECT gu_name
 			FROM globaluser
 			JOIN global_user_groups ON gug_user = gu_id
-			WHERE gug_group = '" . $perm . "'
+			WHERE gug_group = :perm
 			ORDER BY gu_name ASC;
 		" );
+		$query->bindValue( ':perm', $perm, PDO::PARAM_STR );
 		$query->execute();
 		return $query->fetchAll();
 	}
@@ -38,9 +40,10 @@ class Query {
 		$query = $db->prepare( "
 			SELECT user_name
 			FROM user
-			WHERE user_editcount >= " . $minimum_edits . "
+			WHERE user_editcount >= :minimum_edits
 			ORDER BY user_editcount DESC;
 		" );
+		$query->bindValue( ':minimum_edits', $minimum_edits, PDO::PARAM_INT );
 		$query->execute();
 		return $query->fetchAll();
 	}
