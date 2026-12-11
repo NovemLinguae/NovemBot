@@ -1,12 +1,6 @@
 <?php
 
 class EchoHelper {
-	protected $h;
-
-	public function __construct( Helper $h ) {
-		$this->h = $h;
-	}
-
 	/**
 	 * Call this before any output. Sets things up so that echoAndFlush() output shows up in the browser as it happens, instead of all at once at the end. On Toolforge this also needs `server.stream-response-body = 2` in ~/.lighttpd.conf (see src/.lighttpd.conf), otherwise lighttpd holds the whole response until PHP finishes.
 	 */
@@ -36,7 +30,7 @@ class EchoHelper {
 				$description = 'API read';
 				$str = htmlentities( $str );
 				$str = nl2br( $str );
-				$str = $this->h->nbsp( $str );
+				$str = $this->nbsp( $str );
 				break;
 			case 'api_write':
 				$color = '#FFCC66';
@@ -47,32 +41,14 @@ class EchoHelper {
 				$description = 'Variable';
 				$str = htmlentities( $str );
 				$str = nl2br( $str );
-				$str = $this->h->nbsp( $str );
-				break;
-			case 'error':
-				$color = 'salmon';
-				$description = 'Error';
-				$str = htmlentities( $str );
-				$str = nl2br( $str );
-				$str = $this->h->nbsp( $str );
-				break;
-			case 'newtopic':
-				$color = 'yellow';
-				$description = 'Starting new topic';
-				$str = htmlentities( $str );
-				$str = nl2br( $str );
-				$str = $this->h->nbsp( $str );
-				break;
-			case 'message':
-				$color = 'lightblue';
-				$description = "Message";
+				$str = $this->nbsp( $str );
 				break;
 			case 'complete':
 				$color = 'yellow';
 				$description = 'Run complete';
 				$str = htmlentities( $str );
 				$str = nl2br( $str );
-				$str = $this->h->nbsp( $str );
+				$str = $this->nbsp( $str );
 				break;
 		}
 
@@ -94,14 +70,19 @@ class EchoHelper {
 		flush();
 	}
 
-	public function html_var_export( $arr, $type ) {
-		return $this->echoAndFlush( var_export( $arr, true ), $type );
-	}
+	/** Keeps runs of spaces and tabs visible in HTML, which would otherwise collapse them into one space. */
+	private function nbsp( $string ) {
+		$string = preg_replace( '/\t/', '&nbsp;&nbsp;&nbsp;&nbsp;', $string );
 
-	/** Don't forget to use continue; after this is called, to continue execution of the outer loop */
-	public function logError( $error_message ) {
-		$this->echoAndFlush( 'ERROR, SKIPPING THE REST OF THIS TOPIC: ' . $error_message, 'error' );
+		// replace more than 1 space in a row with &nbsp;
+		$string = preg_replace( '/  /m', '&nbsp;&nbsp;', $string );
+		$string = preg_replace( '/ &nbsp;/m', '&nbsp;&nbsp;', $string );
+		$string = preg_replace( '/&nbsp; /m', '&nbsp;&nbsp;', $string );
 
-		// TODO: replace {{User:NovemBot/Promote}} with "Unable to promote due to $error_message. ~~~~"
+		if ( $string == ' ' ) {
+			$string = '&nbsp;';
+		}
+
+		return $string;
 	}
 }

@@ -6,7 +6,6 @@ require_once 'EchoHelper.php';
 EchoHelper::setUpStreaming();
 require_once 'css.php';
 require_once 'botclasses.php';
-require_once 'Helper.php';
 require_once 'RFACount.php';
 require_once 'WikiAPIWrapper.php';
 
@@ -36,8 +35,7 @@ if (
 	die( '?password= or CLI password required' );
 }
 
-$h = new Helper();
-$eh = new EchoHelper( $h );
+$eh = new EchoHelper();
 $wapi = new WikiAPIWrapper( $config['wikiUsername'], $config['wikiPassword'], $eh );
 $rfaCount = new RFACount();
 

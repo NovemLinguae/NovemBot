@@ -50,23 +50,6 @@ class WikiAPIWrapper {
 		return $output;
 	}
 
-	public function getUnreadPings() {
-		$output = $this->wapi->query( '?action=query&format=json&meta=notifications&notfilter=!read' );
-		$message = "Getting list of pings";
-		$message .= "\n\n" . var_export( $output, true );
-		$this->eh->echoAndFlush( $message, 'api_read' );
-		return $output;
-	}
-
-	public function markAllPingsRead() {
-		$csrfToken = $this->wapi->query( '?action=query&format=json&meta=tokens' );
-		$csrfToken = $csrfToken['query']['tokens']['csrftoken'];
-		$output = $this->wapi->query( "?action=echomarkread&format=json&all=1", [ 'token' => $csrfToken ] );
-		$message = "Marking all pings read";
-		$message .= "\n\n" . var_export( $output, true );
-		$this->eh->echoAndFlush( $message, 'api_read' );
-	}
-
 	/**
 	 * @todo does page title need underscores?
 	 */
@@ -76,30 +59,6 @@ class WikiAPIWrapper {
 		$message .= "<br />Wikitext:<br /><textarea>" . htmlspecialchars( $wikicode ) . "</textarea>";
 		$message .= "<br />" . 'Edit summary:<br /><input type="text" value="' . htmlspecialchars( $editSummary ) . '" />';
 		$this->eh->echoAndFlush( $message, 'api_write' );
-		// echoAndFlush($READ_ONLY_TEST_MODE, 'variable');
-		if ( !$READ_ONLY_TEST_MODE ) {
-			$response = $this->wapi->edit(
-				$namespace_and_title,
-				$wikicode,
-				$editSummary
-			);
-			if ( ( $response['edit']['result'] ?? '' ) !== 'Success' ) {
-				throw $this->apiFailure( "edit [[$namespace_and_title]]", $response );
-			}
-			sleep( $SECONDS_BETWEEN_API_EDITS );
-		}
-	}
-
-	/**
-	 * @todo does page title need underscores?
-	 */
-	public function editSimple( string $namespace_and_title, string $wikicode, string $editSummary ): void {
-		global $READ_ONLY_TEST_MODE, $SECONDS_BETWEEN_API_EDITS;
-		$message = 'Write data to page:<br /><input type="text" value="' . htmlspecialchars( $namespace_and_title ) . '" />';
-		$message .= "<br />Wikitext:<br /><textarea>" . htmlspecialchars( $wikicode ) . "</textarea>";
-		$message .= "<br />" . 'Edit summary:<br /><input type="text" value="' . htmlspecialchars( $editSummary ) . '" />';
-		$this->eh->echoAndFlush( $message, 'api_write' );
-		// echoAndFlush($READ_ONLY_TEST_MODE, 'variable');
 		if ( !$READ_ONLY_TEST_MODE ) {
 			$response = $this->wapi->edit(
 				$namespace_and_title,
