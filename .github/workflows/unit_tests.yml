@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v2
-    - run: composer update
+    - uses: actions/checkout@v7
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+    - run: composer install --no-interaction --no-progress
     - run: composer exec phpunit tests
