@@ -75,18 +75,10 @@ toolforge webservice php8.4 start
 
 ### Special:BotPasswords permissions
 
-* Task1FGTC
-    * Edit existing pages
-	* Edit protected pages
-	* Create, edit, and move pages
-	* Read my notifications - the bot is summoned by ping
-* Task7RFA Count
-	* Edit existing pages
-	* Edit protected pages - User:Amalthea/RfX/RfA count and User:Amalthea/RfX/RfB count are template protected
-* TaskAPerms
-	* Edit existing pages
-	* Edit your user CSS/JSON/JavaScript
-	* Create, edit, and move pages
-* TaskBSuspiciousFiles
-	* Edit existing pages
-	* Create, edit, and move pages - only needed if User:NovemBot/files doesn't exist yet
+One bot password is shared by all tasks. It needs these grants:
+
+* Edit existing pages - all
+* Edit protected pages - Task 1, Task 7 (User:Amalthea/RfX/RfA count and User:Amalthea/RfX/RfB count are template protected)
+* Edit your user CSS/JSON/JavaScript - Task A
+* Create, edit, and move pages - Task 1, Task A, Task B (Task B only if User:NovemBot/files doesn't exist yet)
+* Read my notifications - Task 1 (the bot is summoned by ping)
