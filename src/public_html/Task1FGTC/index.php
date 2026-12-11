@@ -36,19 +36,24 @@ $READ_ONLY_TEST_MODE = false;
 $TEST_PAGES = []; // Do not write your pages to test here. Write them in the config file.
 
 require_once 'config.php';
+
+// Make sure randos can't run the bot, not even in read only test mode. Otherwise anyone could make the bot log in and make API requests, and see its pings and any error output.
+$correctPassword = $config['httpAndBashPassword'] ?? '';
+if (
+	$correctPassword === '' ||
+	(
+		( $_GET['password'] ?? '' ) !== $correctPassword &&
+		( $argv[1] ?? '' ) !== $correctPassword
+	)
+) {
+	die( 'Invalid password.' );
+}
+
 require_once 'bootstrap.php';
 
 $h = new Helper();
 $eh = new EchoHelper( $h );
 $p = new Promote( $eh, $h );
-
-// Randos can only run the bot in read only test mode
-if (
-	( $_GET['password'] ?? '' ) != $config['httpAndBashPassword'] &&
-	( $argv[1] ?? '' ) != $config['httpAndBashPassword']
-) {
-	$READ_ONLY_TEST_MODE = true;
-}
 
 // log in
 $eh->echoAndFlush( PHP_VERSION, 'variable', 'PHP_VERSION' );
@@ -63,7 +68,7 @@ $wapi = new WikiAPIWrapper(
 );
 
 if ( $READ_ONLY_TEST_MODE ) {
-	$message = 'In read only test mode. Set $READ_ONLY_TEST_MODE to false, and provide an HTTP or CLI password, in order to exit read only test mode and have the bot make live edits.';
+	$message = 'In read only test mode. Set $READ_ONLY_TEST_MODE to false in config.php in order to exit read only test mode and have the bot make live edits.';
 	$eh->echoAndFlush( $message, 'message' );
 }
 
