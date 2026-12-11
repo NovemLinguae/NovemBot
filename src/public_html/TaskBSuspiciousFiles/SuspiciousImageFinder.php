@@ -59,7 +59,16 @@ class SuspiciousImageFinder {
 	}
 
 	private function checkPermissions() {
-		if ( ( $this->get['password'] ?? '' ) != $this->http_get_password && ( $this->argv[1] ?? '' ) != $this->http_get_password ) {
+		// Use !== so that number-like strings such as "1e3" and "1000" don't count as equal, and refuse to run if the password in config.php is blank, so that a blank password can't get in.
+		$correctPassword = $this->http_get_password;
+		if (
+			!is_string( $correctPassword ) ||
+			$correctPassword === '' ||
+			(
+				( $this->get['password'] ?? '' ) !== $correctPassword &&
+				( $this->argv[1] ?? '' ) !== $correctPassword
+			)
+		) {
 			die( 'Invalid password.' );
 		}
 	}

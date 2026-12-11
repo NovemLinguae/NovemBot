@@ -22,10 +22,14 @@ ini_set( "display_errors", '1' );
 error_reporting( E_ALL );
 date_default_timezone_set( 'UTC' );
 
-// Make sure randos can't run the bot
+// Make sure randos can't run the bot. Use !== so that number-like strings such as "1e3" and "1000" don't count as equal, and refuse to run if the password in config.php is blank, so that a blank password can't get in.
+$correctPassword = $config['httpAndBashPassword'] ?? '';
 if (
-	( $_GET['password'] ?? '' ) != $config['httpAndBashPassword'] &&
-	( $argv[1] ?? '' ) != $config['httpAndBashPassword']
+	$correctPassword === '' ||
+	(
+		( $_GET['password'] ?? '' ) !== $correctPassword &&
+		( $argv[1] ?? '' ) !== $correctPassword
+	)
 ) {
 	die( '?password= or CLI password required' );
 }

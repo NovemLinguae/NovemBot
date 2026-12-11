@@ -14,11 +14,12 @@ class View {
 	}
 
 	public static function dieIfInvalidPassword( $correctPassword ) {
-		// Keep randos from running the bot in browser and in bash
-		$hasWrongWebPassword = ( $_GET['password'] ?? '' ) != $correctPassword;
-		$hasWrongBashPassword = ( $_SERVER['argv'][1] ?? '' ) != $correctPassword;
+		// Keep randos from running the bot in browser and in bash. Use !== so that number-like strings such as "1e3" and "1000" don't count as equal, and refuse to run if the password in config.php is blank, so that a blank password can't get in.
+		$isPasswordBlankInConfig = !is_string( $correctPassword ) || $correctPassword === '';
+		$hasWrongWebPassword = ( $_GET['password'] ?? '' ) !== $correctPassword;
+		$hasWrongBashPassword = ( $_SERVER['argv'][1] ?? '' ) !== $correctPassword;
 		$hasNoCorrectPasswords = $hasWrongWebPassword && $hasWrongBashPassword;
-		if ( $hasNoCorrectPasswords ) {
+		if ( $isPasswordBlankInConfig || $hasNoCorrectPasswords ) {
 			die( 'Invalid password.' );
 		}
 	}
