@@ -2,12 +2,8 @@
 
 class UserList {
 	// Making these public for unit test reasons
-	public $data;
+	public $data = [];
 	public $linkedUsernames;
-
-	public function __constructor() {
-		$this->data = [];
-	}
 
 	public function flattenSql( $list ) {
 		$flattened = [];
