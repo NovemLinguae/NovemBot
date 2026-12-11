@@ -131,8 +131,9 @@ class SuspiciousImageFinder {
 			$fileName = $file['img_name'];
 
 			// Strangely, img_metadata can be stored as either PHP serialized, or JSON. We need to decode one, see if that fails, then try to decode the other.
-			$metaData = @unserialize( $file['img_metadata'] );
-			if ( !$metaData ) {
+			// allowed_classes => false stops unserialize() from creating objects, which could run code in their __destruct() or __wakeup() methods. Metadata is only ever arrays and strings, so nothing is lost.
+			$metaData = @unserialize( $file['img_metadata'], [ 'allowed_classes' => false ] );
+			if ( !is_array( $metaData ) || !$metaData ) {
 				$metaData = json_decode( $file['img_metadata'], true );
 			}
 
