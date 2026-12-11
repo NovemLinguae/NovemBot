@@ -77,10 +77,12 @@ toolforge webservice php8.4 start
 	* Create, edit, and move pages
 	* Read my notifications - the bot is summoned by ping
 * Task7RFA Count
-	* TODO
+	* Edit existing pages
+	* Edit protected pages - User:Amalthea/RfX/RfA count and User:Amalthea/RfX/RfB count are template protected
 * TaskAPerms
 	* Edit existing pages
 	* Edit your user CSS/JSON/JavaScript
 	* Create, edit, and move pages
 * TaskBSuspiciousFiles
-	* TODO
+	* Edit existing pages
+	* Create, edit, and move pages - only needed if User:NovemBot/files doesn't exist yet
