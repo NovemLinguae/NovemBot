@@ -2,8 +2,7 @@
 /*
  * Deploys NovemBot to Toolforge:
  *   1. Prompt for the SSH key passphrase
- *   2. Check that the local files to upload exist (including the gitignored password files), and that no
- *      config.php has test settings turned on ($TEST_PAGES not empty, or $READ_ONLY_TEST_MODE = true)
+ *   2. Check that the local files to upload exist (including the gitignored password files), and that no config.php has test settings turned on ($TEST_PAGES not empty, or $READ_ONLY_TEST_MODE = true)
  *   3. SSH into login.toolforge.org and `become` the tool account
  *   4. Delete ~/error.log, ~/task-*.* and everything in ~/public_html/
  *   5. Upload src/task-*.sh to ~/ and src/public_html/* to ~/public_html/
@@ -14,9 +13,7 @@
  *
  * Usage: npm run deploy
  *
- * Requires Node 18+ and the OpenSSH client (ssh) plus tar on your PATH.
- * Credentials are read from scripts/credentials.txt (copy scripts/credentials.example.txt).
- * See https://wikitech.wikimedia.org/wiki/Help:Toolforge/Quickstart#Log_in_to_Toolforge
+ * Requires Node 18+ and the OpenSSH client (ssh) plus tar on your PATH. Credentials are read from scripts/credentials.txt (copy scripts/credentials.example.txt). See https://wikitech.wikimedia.org/wiki/Help:Toolforge/Quickstart#Log_in_to_Toolforge
  */
 /* eslint-disable n/no-process-exit, security/detect-non-literal-fs-filename */
 'use strict';
@@ -96,8 +93,7 @@ class Deploy {
 		return creds;
 	}
 
-	// Returns the paths (relative to src/) to put in the tar archive: src/task-*.sh and src/public_html.
-	// Checks before anything on Toolforge is deleted that the gitignored files the bot needs are present.
+	// Returns the paths (relative to src/) to put in the tar archive: src/task-*.sh and src/public_html. Checks before anything on Toolforge is deleted that the gitignored files the bot needs are present.
 	getUploadList() {
 		const shFiles = fs.readdirSync( this.srcDir )
 			.filter( ( name ) => /^task-.*\.sh$/.test( name ) && fs.statSync( path.join( this.srcDir, name ) ).isFile() )
@@ -150,9 +146,7 @@ class Deploy {
 		return output;
 	}
 
-	// Refuses to deploy a config.php that has test settings turned on. The hourly cron job would use them:
-	// $TEST_PAGES makes Task 1 ignore pings and work on the test pages instead, and
-	// $READ_ONLY_TEST_MODE = true stops the bot from making edits.
+	// Refuses to deploy a config.php that has test settings turned on. The hourly cron job would use them: $TEST_PAGES makes Task 1 ignore pings and work on the test pages instead, and $READ_ONLY_TEST_MODE = true stops the bot from making edits.
 	checkForTestSettings() {
 		const problems = [];
 		for ( const taskDir of fs.readdirSync( this.publicHtmlDir ) ) {
@@ -222,8 +216,7 @@ class Deploy {
 		} );
 	}
 
-	// Creates a tiny executable that ssh uses (via SSH_ASKPASS) to obtain the passphrase non-interactively.
-	// The passphrase itself is only passed through an environment variable, never written to disk.
+	// Creates a tiny executable that ssh uses (via SSH_ASKPASS) to obtain the passphrase non-interactively. The passphrase itself is only passed through an environment variable, never written to disk.
 	makeAskpass() {
 		const dir = fs.mkdtempSync( path.join( os.tmpdir(), 'novembot-askpass-' ) );
 		const isWindows = process.platform === 'win32';
@@ -247,8 +240,7 @@ class Deploy {
 		};
 	}
 
-	// Windows OpenSSH refuses a key whose permissions are too open, and keys on a WSL share
-	// (\\wsl.localhost\...) always look too open. Use a temporary copy that only you can read.
+	// Windows OpenSSH refuses a key whose permissions are too open, and keys on a WSL share (\\wsl.localhost\...) always look too open. Use a temporary copy that only you can read.
 	secureKeyIfNeeded( creds ) {
 		if ( process.platform !== 'win32' || !creds.TOOLFORGE_SSH_KEY_PATH.startsWith( '\\\\' ) ) {
 			return;
@@ -266,9 +258,7 @@ class Deploy {
 		creds.TOOLFORGE_SSH_KEY_PATH = copy;
 	}
 
-	// Logs into Toolforge over SSH, becomes the tool account, and runs a command.
-	// Optionally feeds a stream (tar) to the remote command's stdin.
-	// remoteCommand must not contain single quotes, since it is wrapped in bash -c '...'.
+	// Logs into Toolforge over SSH, becomes the tool account, and runs a command. Optionally feeds a stream (tar) to the remote command's stdin. remoteCommand must not contain single quotes, since it is wrapped in bash -c '...'.
 	remote( creds, remoteCommand, stdinSource ) {
 		if ( remoteCommand.includes( '\'' ) ) {
 			this.fail( 'Internal error: remote command contains a single quote.' );
