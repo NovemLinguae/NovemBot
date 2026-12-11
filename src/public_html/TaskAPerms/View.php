@@ -3,6 +3,8 @@
 class View {
 	/**
 	 * flushing (ob_flush, flush) doesn't appear to work on Toolforge web due to gzip compression. Works in CLI though. Deleting all the flushing code for now and just using echo.
+	 *
+	 * TODO: try sending `X-Accel-Buffering: no` via PHP's header() function, which asks the proxy not to buffer the response
 	 */
 	public static function print( $str ) {
 		echo $str;
