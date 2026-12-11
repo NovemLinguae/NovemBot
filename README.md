@@ -28,6 +28,10 @@ Create a localhost environment to do testing before deploying to production.
 
 ## Production
 
+### How to deploy files
+
+`npm run deploy` will delete most of the files on the Toolforge server, then rebuild them using the latest files from your local machine. Configuring cron jobs and the webserver are separate steps -- please see below.
+
 ### Cron jobs
 
 Cron jobs on Toolforge are done using the [jobs framework](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Running_jobs).

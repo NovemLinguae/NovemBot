@@ -8,3 +8,4 @@ logininfo.php
 replica.my.cnf
 task-*.sh
 vendor/
+scripts/credentials.txt

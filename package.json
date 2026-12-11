@@ -1,0 +1,8 @@
+{
+	"name": "novembot",
+	"description": "Novem Linguae's Wikipedia bots",
+	"private": true,
+	"scripts": {
+		"deploy": "node scripts/deploy.js"
+	}
+}
