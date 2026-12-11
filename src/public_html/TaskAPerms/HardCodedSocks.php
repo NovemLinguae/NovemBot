@@ -107,6 +107,8 @@ class HardCodedSocks {
 		$data['staff']['Stef Dunlap'] = 1; // SDunlap-WMF
 		$data['staff']['Motevets'] = 1; // SDunlap-WMF
 		$data['staff']['Jaime Nuche'] = 1; // JNuche (WMF)
+		$data['staff']['Keegan'] = 1; // Keegan (WMF)
+		$data['staff']['Dreamyshade'] = 1; // BGustafson-WMF
 
 		// On the list of former admins, but not highlighted by the two former admin queries
 		// TODO: link these to their renames instead
