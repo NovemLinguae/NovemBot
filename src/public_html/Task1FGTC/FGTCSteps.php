@@ -313,7 +313,9 @@ class FGTCSteps {
 	private function printConsoleReminderAboutStep6() {
 		$pageToAddTo = ( $this->goodOrFeatured == 'good' ) ? '[[Wikipedia:Good topics]]' : '[[Wikipedia:Featured topics]]';
 
-		$this->eh->echoAndFlush( "Step 6 must be done manually. Add {{{$this->topicWikipediaPageTitle}}} to the appropriate section of $pageToAddTo", 'message' );
+		// Escape the title. It comes from the nomination page, which anyone can edit, so it could contain HTML or JavaScript.
+		$topicWikipediaPageTitle = htmlspecialchars( $this->topicWikipediaPageTitle );
+		$this->eh->echoAndFlush( "Step 6 must be done manually. Add {{{$topicWikipediaPageTitle}}} to the appropriate section of $pageToAddTo", 'message' );
 	}
 
 	/**

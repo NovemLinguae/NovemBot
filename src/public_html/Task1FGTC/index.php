@@ -75,7 +75,7 @@ if ( $READ_ONLY_TEST_MODE ) {
 if ( $TEST_PAGES ) {
 	$pagesToPromote = $TEST_PAGES;
 	$message = 'Using $TEST_PAGES variable.';
-	$message .= "\n\n" . var_export( $pagesToPromote, true );
+	$message .= "\n\n" . htmlspecialchars( var_export( $pagesToPromote, true ) );
 	$eh->echoAndFlush( $message, 'message' );
 // read pings
 } else {
