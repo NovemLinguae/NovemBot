@@ -4226,4 +4226,117 @@ Jill',
 ';
 		$this->assertSame( $expected, $result );
 	}
+
+	public function test_getNominator_signatureAfterTopicBox() {
+		$wikicode = "===[[Wikipedia:Featured and good topic candidates/North East Line stations/archive1|North East Line stations]]===
+The '''[[North East Line]]''' is a high-capacity [[Mass Rapid Transit (Singapore)|Mass Rapid Transit]] (MRT) line in Singapore.
+
+{{Featured topic box|title=North East Line stations|lead={{icon|FA}} [[North East Line]] stations
+|column1=
+:{{icon|FA}} [[HarbourFront MRT station]]
+}}
+
+Glad to nominate this for good topic for this list of NEL stations.--[[User:ZKang123|ZKang123]] ([[User talk:ZKang123|talk]] '''·''' [[Special:Contributions/ZKang123|contribs]]) 11:29, 13 May 2026 (UTC)
+
+* '''Support'''. [[User:Chipmunkdavis|CMD]] ([[User talk:Chipmunkdavis|talk]]) 12:59, 13 May 2026 (UTC)
+* {{User:NovemBot/Promote}} –[[User:Novem Linguae|Novem Linguae]] ([[User talk:Novem Linguae|talk]]) 15:21, 15 June 2026 (UTC)";
+		$this->assertSame( 'ZKang123', $this->p->getNominator( $wikicode ) );
+	}
+
+	public function test_getNominator_signedDescriptionBeforeTopicBox() {
+		$wikicode = "===Test topic===
+A description of the topic. [[User:Example nominator|Example nominator]] ([[User talk:Example nominator|talk]]) 01:02, 3 March 2026 (UTC)
+{{Good topic box|title=Test topic}}
+* '''Support'''. [[User:Someone else|Someone else]] 04:05, 6 March 2026 (UTC)";
+		$this->assertSame( 'Example nominator', $this->p->getNominator( $wikicode ) );
+	}
+
+	public function test_getNominator_otherUserMentionedInStatement() {
+		$wikicode = "{{Good topic box|title=Test topic}}
+Co-nominated with [[User:Helper|Helper]], who did a lot of the work. [[User:Main nominator|Main nominator]] ([[User talk:Main nominator|talk]]) 01:02, 3 March 2026 (UTC)";
+		$this->assertSame( 'Main nominator', $this->p->getNominator( $wikicode ) );
+	}
+
+	public function test_getNominator_onlyUserTalkLink() {
+		$wikicode = "{{Good topic box|title=Test topic}}
+Nominating. [[User talk:Example|my talk page]] 01:02, 3 March 2026 (UTC)";
+		$this->assertSame( 'Example', $this->p->getNominator( $wikicode ) );
+	}
+
+	public function test_getNominator_underscoresAndLowercase() {
+		$wikicode = "{{Good topic box|title=Test topic}}
+Nominating. [[user:example_user|Example]] 01:02, 3 March 2026 (UTC)";
+		$this->assertSame( 'Example user', $this->p->getNominator( $wikicode ) );
+	}
+
+	public function test_getNominator_noSignature() {
+		$wikicode = "{{Good topic box|title=Test topic}}
+Nominating, but forgot to sign.";
+		$this->assertNull( $this->p->getNominator( $wikicode ) );
+	}
+
+	public function test_getNominator_timestampWithNoUserLink() {
+		$wikicode = "{{Good topic box|title=Test topic}}
+Nominating. 01:02, 3 March 2026 (UTC)";
+		$this->assertNull( $this->p->getNominator( $wikicode ) );
+	}
+
+	public function test_getPassTalkMessageWikicode() {
+		$result = $this->p->getPassTalkMessageWikicode( 'North East Line stations', 'good', 'Wikipedia:Featured and good topic candidates/North East Line stations/archive1', 'ZKang123' );
+		$this->assertSame( '{{subst:FGT pass talk message|topic=North East Line stations|type=good|discussion=Wikipedia:Featured and good topic candidates/North East Line stations/archive1|user=ZKang123}}', $result );
+	}
+
+	public function test_addMessageToBottomOfTalkPage_existingPage() {
+		$result = $this->p->addMessageToBottomOfTalkPage( "== Old section ==\nHello.\n\n", '{{subst:Test}}' );
+		$this->assertSame( "== Old section ==\nHello.\n\n{{subst:Test}}", $result );
+	}
+
+	public function test_addMessageToBottomOfTalkPage_pageDoesNotExist() {
+		$result = $this->p->addMessageToBottomOfTalkPage( false, '{{subst:Test}}' );
+		$this->assertSame( '{{subst:Test}}', $result );
+	}
+
+	public function test_isBotAllowedToEditPage_noTemplate() {
+		$this->assertTrue( $this->p->isBotAllowedToEditPage( 'Hello.', 'NovemBot' ) );
+	}
+
+	public function test_isBotAllowedToEditPage_nobots() {
+		$this->assertFalse( $this->p->isBotAllowedToEditPage( "{{nobots}}\nHello.", 'NovemBot' ) );
+	}
+
+	public function test_isBotAllowedToEditPage_denyThisBot() {
+		$this->assertFalse( $this->p->isBotAllowedToEditPage( '{{bots|deny=OtherBot,NovemBot}}', 'NovemBot' ) );
+	}
+
+	public function test_isBotAllowedToEditPage_denyOtherBot() {
+		$this->assertTrue( $this->p->isBotAllowedToEditPage( '{{bots|deny=OtherBot}}', 'NovemBot' ) );
+	}
+
+	public function test_isBotAllowedToEditPage_denyBotWithSimilarName() {
+		$this->assertTrue( $this->p->isBotAllowedToEditPage( '{{bots|deny=NovemBotTwo}}', 'NovemBot' ) );
+	}
+
+	public function test_isBotAllowedToEditPage_denyAll() {
+		$this->assertFalse( $this->p->isBotAllowedToEditPage( '{{bots|deny=all}}', 'NovemBot' ) );
+	}
+
+	public function test_isBotAllowedToEditPage_allowNone() {
+		$this->assertFalse( $this->p->isBotAllowedToEditPage( '{{bots|allow=none}}', 'NovemBot' ) );
+	}
+
+	public function test_isBotAllowedToEditPage_allowOtherBotOnly() {
+		$this->assertFalse( $this->p->isBotAllowedToEditPage( '{{bots|allow=OtherBot}}', 'NovemBot' ) );
+	}
+
+	public function test_isBotAllowedToEditPage_allowThisBot() {
+		$this->assertTrue( $this->p->isBotAllowedToEditPage( '{{bots|allow=OtherBot,NovemBot}}', 'NovemBot' ) );
+	}
+
+	public function test_getRedirectTarget_redirect() {
+		$this->assertSame( 'User talk:New name', $this->p->getRedirectTarget( '#REDIRECT [[User talk:New_name]]' ) );
+	}
+
+	public function test_getRedirectTarget_notARedirect() {
+		$this->assertNull( $this->p->getRedirectTarget( "== Hello ==\nSee [[User talk:Someone]]." ) );
+	}
 }

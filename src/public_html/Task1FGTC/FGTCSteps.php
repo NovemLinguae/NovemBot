@@ -20,6 +20,7 @@ class FGTCSteps {
 	protected $goodArticleCount;
 	protected $featuredArticleCount;
 	protected $datetime;
+	protected $nominator;
 
 	public function __construct(
 		Promote $p,
@@ -79,6 +80,7 @@ class FGTCSteps {
 			$this->addToWikipediaGoingsOn();
 		}
 		$this->removeFromFGTC();
+		$this->notifyNominator();
 		// This check prevents test topics from throwing a "promote template not found" error, which is distracting.
 		if ( !$this->READ_ONLY_TEST_MODE ) {
 			$this->writeSuccessMessageOnArchivePage();
@@ -133,6 +135,10 @@ class FGTCSteps {
 		// decide if good topic or featured topic
 		$this->goodOrFeatured = $this->p->decideIfGoodOrFeatured( $this->goodArticleCount, $this->featuredArticleCount );
 		$this->eh->echoAndFlush( $this->goodOrFeatured, 'variable', '$this->goodOrFeatured' );
+
+		// Figure this out now, while the nomination page is as the nominator left it. writeSuccessMessageOnArchivePage() later adds the bot's own signature near the top.
+		$this->nominator = $this->p->getNominator( $this->nominationPageWikicode );
+		$this->eh->echoAndFlush( (string)$this->nominator, 'variable', '$this->nominator' );
 	}
 
 	/**
@@ -306,6 +312,46 @@ class FGTCSteps {
 		$fgtcWikicode = $this->wapi->getpage( $fgtcTitle );
 		$fgtcWikicode = $this->p->removeTopicFromFGTC( $this->nominationPageTitle, $fgtcWikicode, $fgtcTitle );
 		$this->wapi->edit( $fgtcTitle, $fgtcWikicode, $this->topicWikipediaPageTitle, $this->goodOrFeatured );
+	}
+
+	/**
+	 * Step 12 (not part of the original checklist): post {{FGT pass talk message}} on the nominator's talk page. https://github.com/NovemLinguae/NovemBot/issues/98
+	 *
+	 * The topic has already been promoted by this point, so problems here don't stop the promotion or get logged as a failed promotion. They're shown in the console instead.
+	 */
+	private function notifyNominator() {
+		if ( !$this->nominator ) {
+			$this->eh->echoAndFlush( "Couldn't figure out who nominated this topic, so not posting {{FGT pass talk message}}. Please post it on the nominator's talk page manually.", 'error' );
+			return;
+		}
+
+		try {
+			$talkPageTitle = "User talk:$this->nominator";
+			$talkPageWikicode = $this->wapi->getpage( $talkPageTitle );
+
+			// Follow one redirect, for example if the nominator was renamed
+			$redirectTarget = $this->p->getRedirectTarget( (string)$talkPageWikicode );
+			if ( $redirectTarget ) {
+				if ( stripos( $redirectTarget, 'User talk:' ) !== 0 ) {
+					$this->eh->echoAndFlush( "[[$talkPageTitle]] redirects to [[$redirectTarget]], which isn't a user talk page, so not posting {{FGT pass talk message}}. Please post it manually.", 'error' );
+					return;
+				}
+				$talkPageTitle = $redirectTarget;
+				$talkPageWikicode = $this->wapi->getpage( $talkPageTitle );
+			}
+
+			if ( !$this->p->isBotAllowedToEditPage( (string)$talkPageWikicode, 'NovemBot' ) ) {
+				$this->eh->echoAndFlush( htmlspecialchars( "[[$talkPageTitle]] opts out of bot messages ({{nobots}} or {{bots}}), so not posting {{FGT pass talk message}}." ), 'message' );
+				return;
+			}
+
+			$messageWikicode = $this->p->getPassTalkMessageWikicode( $this->topicTitle, $this->goodOrFeatured, $this->nominationPageTitle, $this->nominator );
+			$talkPageWikicode = $this->p->addMessageToBottomOfTalkPage( $talkPageWikicode, $messageWikicode );
+			$editSummary = "Congratulations! [[$this->topicWikipediaPageTitle]] has been promoted to $this->goodOrFeatured topic (NovemBot Task 1)";
+			$this->wapi->editSimple( $talkPageTitle, $talkPageWikicode, $editSummary );
+		} catch ( Exception $e ) {
+			$this->eh->echoAndFlush( "Couldn't post {{FGT pass talk message}} on the nominator's talk page. Please post it manually. Error: " . $e->getMessage(), 'error' );
+		}
 	}
 
 	/**

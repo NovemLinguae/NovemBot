@@ -655,6 +655,69 @@ $wikiProjectBanners";
 		return preg_replace( "/(\|\s*title\s*=\s*)''([^\|\}]*)''(\s*[\|\}])/is", '$1$2$3', $topicBoxWikicode );
 	}
 
+	/**
+	 * Figures out who nominated the topic, from the wikicode of the nomination page. The nominator is the first person to sign the page: their nomination statement ends with their signature. The signature is the last user link before the first timestamp. Taking the last link, not the first, skips over other users mentioned in the statement, such as "co-nominated with [[User:Example]]".
+	 * @return string|null The username, or null if it can't be found.
+	 */
+	public function getNominator( string $nominationPageWikicode ): ?string {
+		$firstTimestampPosition = strpos( $nominationPageWikicode, '(UTC)' );
+		if ( $firstTimestampPosition === false ) {
+			return null;
+		}
+		$textBeforeFirstTimestamp = substr( $nominationPageWikicode, 0, $firstTimestampPosition );
+		preg_match_all( '/\[\[\s*User(?:[ _]talk)?\s*:\s*([^\|\]\/#]+)/i', $textBeforeFirstTimestamp, $matches );
+		if ( !$matches[1] ) {
+			return null;
+		}
+		$username = trim( str_replace( '_', ' ', end( $matches[1] ) ) );
+		return $username === '' ? null : ucfirst( $username );
+	}
+
+	/**
+	 * Makes the wikicode for {{FGT pass talk message}}, which congratulates the nominator on their talk page. The template adds its own ==Heading==.
+	 */
+	public function getPassTalkMessageWikicode( string $topicTitle, string $goodOrFeatured, string $nominationPageTitle, string $nominator ): string {
+		return "{{subst:FGT pass talk message|topic=$topicTitle|type=$goodOrFeatured|discussion=$nominationPageTitle|user=$nominator}}";
+	}
+
+	/**
+	 * Adds a message to the bottom of a talk page, as a new section.
+	 * @param string|false $talkPageWikicode false if the talk page doesn't exist yet
+	 */
+	public function addMessageToBottomOfTalkPage( $talkPageWikicode, string $messageWikicode ): string {
+		$talkPageWikicode = trim( (string)$talkPageWikicode );
+		if ( $talkPageWikicode === '' ) {
+			return $messageWikicode;
+		}
+		return $talkPageWikicode . "\n\n" . $messageWikicode;
+	}
+
+	/**
+	 * Checks whether a page allows this bot to edit it, per {{nobots}} and {{bots}}. See https://en.wikipedia.org/wiki/Template:Bots
+	 */
+	public function isBotAllowedToEditPage( string $wikicode, string $botUsername ): bool {
+		$bot = preg_quote( $botUsername, '/' );
+		$denied = preg_match( '/\{\{\s*(?:nobots|bots\s*\|\s*allow\s*=\s*none|bots\s*\|\s*deny\s*=\s*all|bots\s*\|\s*optout\s*=\s*all|bots\s*\|\s*deny\s*=[^}]*\b' . $bot . '\b[^}]*)\s*\}\}/i', $wikicode );
+		if ( $denied ) {
+			return false;
+		}
+		// {{bots|allow=SomeBot,OtherBot}} denies every bot not on the list
+		if ( preg_match( '/\{\{\s*bots\s*\|\s*allow\s*=([^}]*)\}\}/i', $wikicode, $matches ) ) {
+			return (bool)preg_match( '/\b(?:' . $bot . '|all)\b/i', $matches[1] );
+		}
+		return true;
+	}
+
+	/**
+	 * @return string|null The title that a redirect page points to, or null if the page isn't a redirect.
+	 */
+	public function getRedirectTarget( string $wikicode ): ?string {
+		if ( preg_match( '/^\s*#redirect\s*:?\s*\[\[([^\]\|#]+)/i', $wikicode, $matches ) ) {
+			return trim( str_replace( '_', ' ', $matches[1] ) );
+		}
+		return null;
+	}
+
 	/** Topic descriptions should not have user signatures. Strip these out. */
 	public function removeSignaturesFromTopicDescription( $topicDescriptionWikicode ) {
 		return preg_replace( "/ \[\[User:.*\(UTC\)/is", '', $topicDescriptionWikicode );
