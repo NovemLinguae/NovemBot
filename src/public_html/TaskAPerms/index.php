@@ -1,6 +1,6 @@
 <?php
 
-// https://novem-bot.toolforge.org/task-a/index.php?password=
+// https://novem-bot.toolforge.org/TaskAPerms/index.php?password=
 
 ini_set( "display_errors", 1 );
 error_reporting( E_ALL );

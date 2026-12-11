@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # after uploading this file via FTP, you must chmod 0700
 
-php /data/project/novem-bot/public_html/task-1/index.php 'YOUR_PASSWORD'
+php /data/project/novem-bot/public_html/Task1FGTC/index.php 'YOUR_PASSWORD'
